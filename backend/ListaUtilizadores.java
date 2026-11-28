@@ -72,7 +72,7 @@ public class ListaUtilizadores
     utilizador.setEmail(novoEmail);
   }
 
-  public boolean autenticar(String email, String password)
+  public Utilizador autenticar(String email, String password)
   {
     if (email == null || email.isBlank() || password == null || password.isBlank())
       throw new IllegalArgumentException("Email ou password invalidos");
@@ -80,9 +80,9 @@ public class ListaUtilizadores
     for (Utilizador utilizador : utilizadores)
     {
       if (utilizador.getEmail().equals(email) && utilizador.getPassword().equals(password))
-        return true;
+        return utilizador;
     }
 
-    return false;
+    return null;
   }
 }
