@@ -1,3 +1,5 @@
+package backend;
+
 public class Administrador extends Utilizador
 {
   private String id;

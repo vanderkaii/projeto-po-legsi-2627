@@ -1,3 +1,18 @@
+package frontend;
+
+import backend.Administrador;
+import backend.Cientista;
+import backend.Colonia;
+import backend.Descoberta;
+import backend.Engenheiro;
+import backend.Explorador;
+import backend.GestorColonia;
+import backend.Habitante;
+import backend.ListaColonias;
+import backend.ListaGestores;
+import backend.ListaHabitantes;
+import backend.ListaMissoes;
+import backend.Missao;
 import java.time.LocalDate;
 
 public class Main

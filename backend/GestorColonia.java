@@ -1,4 +1,6 @@
 
+package backend;
+
 /*
 1. Autenticar-se
 2. Criar e gerir missões (adicionar/remover participantes)

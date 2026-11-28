@@ -1,3 +1,5 @@
+package backend;
+
 public abstract class Habitante extends Utilizador
 {
   private String id;
