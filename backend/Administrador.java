@@ -5,22 +5,20 @@ public class Administrador extends Utilizador
   private String id;
   private final ListaColonias listaColonias;
   private final ListaMissoes listaMissoes;
-  private final ListaHabitantes listaHabitantes;
-  private final ListaGestores listaGestores;
+  private final ListaUtilizadores listaUtilizadores;
 
   private static int contadorId = 1;
 
-  public Administrador(String nomeCompleto, String emailInstitucional, String password, ListaColonias listaColonias, ListaMissoes listaMissoes, ListaHabitantes listaHabitantes, ListaGestores listaGestores)
+  public Administrador(String nomeCompleto, String emailInstitucional, String password, ListaColonias listaColonias, ListaMissoes listaMissoes, ListaUtilizadores listaUtilizadores)
   {
     super(nomeCompleto, emailInstitucional, password);
-    if (listaColonias == null || listaMissoes == null || listaHabitantes == null || listaGestores == null)
+    if (listaColonias == null || listaMissoes == null || listaUtilizadores == null)
       throw new IllegalArgumentException("As listas de gestão são inválidas.");
 
     this.id = "A" + contadorId++;
     this.listaColonias = listaColonias;
     this.listaMissoes = listaMissoes;
-    this.listaHabitantes = listaHabitantes;
-    this.listaGestores = listaGestores;
+    this.listaUtilizadores = listaUtilizadores;
   }
 
   public void verColonias()
@@ -62,9 +60,16 @@ public class Administrador extends Utilizador
     if (colonia == null)
       throw new IllegalArgumentException("Colónia inválida.");
 
+    if (habitante == null)
+      throw new IllegalArgumentException("Habitante inválido.");
+
+    boolean habitanteRegistado = listaUtilizadores.getUtilizadores().contains(habitante);
+    if (!habitanteRegistado && listaUtilizadores.procurarUtilizadorPorEmail(habitante.getEmail()) != null)
+      throw new IllegalArgumentException("Esse email já está registado.");
+
     colonia.adicionarHabitante(habitante);
-    if (!listaHabitantes.getHabitantes().contains(habitante))
-      listaHabitantes.adicionarHabitante(habitante);
+    if (!habitanteRegistado)
+      listaUtilizadores.adicionarUtilizador(habitante);
   }
 
   public void removerHabitanteColonia(Colonia colonia, Habitante habitante)
@@ -83,7 +88,7 @@ public class Administrador extends Utilizador
     if (novaColonia == null)
       throw new IllegalArgumentException("Nova colónia inválida.");
 
-    if (!listaHabitantes.getHabitantes().contains(habitante))
+    if (!listaUtilizadores.getUtilizadores().contains(habitante))
       throw new IllegalArgumentException("O habitante não está registado no sistema.");
 
     Colonia coloniaAtual = habitante.getColonia();
@@ -105,7 +110,7 @@ public class Administrador extends Utilizador
 
   public void removerHabitante(Habitante habitante)
   {
-    if (habitante == null || !listaHabitantes.getHabitantes().contains(habitante))
+    if (habitante == null || !listaUtilizadores.getUtilizadores().contains(habitante))
       throw new IllegalArgumentException("O habitante não está registado no sistema.");
 
     if (listaMissoes.temMissaoPlaneadaOuEmCurso(habitante))
@@ -121,12 +126,12 @@ public class Administrador extends Utilizador
     }
 
     listaMissoes.removerReferenciasHabitante(habitante);
-    listaHabitantes.removerHabitante(habitante);
+    listaUtilizadores.removerUtilizador(habitante);
   }
 
   public void adicionarGestor(GestorColonia gestor)
   {
-    listaGestores.adicionarGestor(gestor);
+    listaUtilizadores.adicionarUtilizador(gestor);
   }
 
   public void removerGestor(GestorColonia gestor)
@@ -134,14 +139,14 @@ public class Administrador extends Utilizador
     if (gestor == null)
       throw new IllegalArgumentException("Gestor inválido.");
 
-    if (!listaGestores.getGestores().contains(gestor))
+    if (!listaUtilizadores.getUtilizadores().contains(gestor))
       throw new IllegalArgumentException("O gestor não está registado no sistema.");
 
     if (listaMissoes.temMissaoPlaneadaOuEmCurso(gestor))
       throw new IllegalStateException("Não é possível remover um gestor associado a uma missão planeada ou em curso.");
 
     listaMissoes.removerReferenciasGestor(gestor);
-    listaGestores.removerGestor(gestor);
+    listaUtilizadores.removerUtilizador(gestor);
   }
 
     public void verMissoes()

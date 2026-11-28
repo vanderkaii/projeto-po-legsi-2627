@@ -9,9 +9,9 @@ import backend.Explorador;
 import backend.GestorColonia;
 import backend.Habitante;
 import backend.ListaColonias;
-import backend.ListaGestores;
-import backend.ListaHabitantes;
 import backend.ListaMissoes;
+import backend.ListaUtilizadores;
+import backend.Login;
 import backend.Missao;
 import java.time.LocalDate;
 
@@ -21,23 +21,24 @@ public class Main
   {
     ListaMissoes listaMissoes = new ListaMissoes();
     ListaColonias listaColonias = new ListaColonias();
-    ListaHabitantes listaHabitantes = new ListaHabitantes();
-    ListaGestores listaGestores = new ListaGestores();
+    ListaUtilizadores listaUtilizadores = new ListaUtilizadores();
+    Login login = new Login(listaUtilizadores);
     GestorColonia gestorMarte = new GestorColonia("Ana Gestora", "ana@exemplo.pt", "senha1", listaMissoes);
     GestorColonia gestorEuropa = new GestorColonia("Bruno Gestor", "bruno@exemplo.pt", "senha2", listaMissoes);
     System.out.println("Gestores: " + gestorMarte.getNome() + " (" + gestorMarte.getId() + "), "
         + gestorEuropa.getNome() + " (" + gestorEuropa.getId() + ")");
-    System.out.println("Autenticacao: " + gestorMarte.autenticar("senha1"));
-    gestorMarte.setNome("Ana Silva");
-    gestorMarte.setEmail("ana.silva@exemplo.pt");
-    gestorMarte.setPassword("novaSenha");
-    System.out.println("Dados atualizados: " + gestorMarte.getNome() + ", " + gestorMarte.getEmail() + ", autenticacao="
-        + gestorMarte.autenticar("novaSenha"));
 
     Administrador administrador = new Administrador("Administrador", "admin@exemplo.pt", "senhaAdmin",
-        listaColonias, listaMissoes, listaHabitantes, listaGestores);
+        listaColonias, listaMissoes, listaUtilizadores);
+    listaUtilizadores.adicionarUtilizador(administrador);
     administrador.adicionarGestor(gestorMarte);
     administrador.adicionarGestor(gestorEuropa);
+    System.out.println("Autenticacao: " + login.autenticar("ana@exemplo.pt", "senha1"));
+    gestorMarte.setNome("Ana Silva");
+    listaUtilizadores.alterarEmail(gestorMarte, "ana.silva@exemplo.pt");
+    gestorMarte.setPassword("novaSenha");
+    System.out.println("Dados atualizados: " + gestorMarte.getNome() + ", " + gestorMarte.getEmail()
+        + ", autenticacao=" + login.autenticar("ana.silva@exemplo.pt", "novaSenha"));
     Colonia marte = administrador.criarColonia("Ares", "Marte");
     Colonia europa = administrador.criarColonia("Europa", "Jupiter");
     administrador.renomearColonia(marte, "Nova Ares");
