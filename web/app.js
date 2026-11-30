@@ -14,6 +14,7 @@ const icons = {
   users: '<path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20"/><circle cx="9.5" cy="7" r="3.5"/><path d="M17 11a3.5 3.5 0 0 0 0-7M21 20v-1.5a4 4 0 0 0-3-3.9"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   spark: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 15l1 2.5 2.5 1-2.5 1L19 22l-1-2.5-2.5-1 2.5-1L19 15Z"/>',
+  logout: '<path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
 };
 
 const seed = {
@@ -73,6 +74,8 @@ let activeView = "overview";
 let activeRole = "Administrador";
 let activeFilter = "Todas";
 let query = "";
+let isAuthenticated = false;
+let loginMessage = "";
 
 function freshState() {
   return JSON.parse(JSON.stringify(seed));
@@ -140,9 +143,46 @@ function progress(stateName) { return stateName === "Concluída" ? 100 : stateNa
 function canManage() { return activeRole === "Gestor"; }
 function isAdmin() { return activeRole === "Administrador"; }
 
+function renderLogin() {
+  return `
+    <main class="login-page">
+      <section class="login-brand-panel">
+        <a class="brand login-brand" href="#" aria-label="Colónias">
+          <img src="./logo.svg" alt="">
+          <span><span class="brand-name">Colónias</span><span class="brand-caption">Explorar. Descobrir. Habitar.</span></span>
+        </a>
+        <div class="login-brand-copy">
+          <p class="eyebrow">O futuro começa em comunidade</p>
+          <h1>Um lugar para quem olha mais longe.</h1>
+          <p>Coordene equipas, acompanhe missões e construa o próximo capítulo da exploração humana.</p>
+        </div>
+        <div class="login-planet-art" aria-hidden="true"><div class="login-orbit"></div><div class="login-planet"></div><i class="login-star star-a"></i><i class="login-star star-b"></i><i class="login-star star-c"></i></div>
+        <p class="login-footer">© 2026 Colónias · Plataforma de gestão de comunidades espaciais</p>
+      </section>
+      <section class="login-form-panel">
+        <div class="login-card">
+          <p class="eyebrow">Área reservada</p>
+          <h2>Iniciar sessão</h2>
+          <p class="login-intro">Introduza as suas credenciais institucionais para continuar.</p>
+          <form id="login-form">
+            <div class="field"><label for="login-email">Email institucional</label><input id="login-email" name="email" type="email" autocomplete="username" placeholder="nome@colonias.pt" required></div>
+            <div class="field"><label for="login-password">Palavra-passe</label><input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Introduza a sua palavra-passe" required></div>
+            <p class="login-error" id="login-error" role="alert">${escapeHtml(loginMessage)}</p>
+            <button class="button login-submit" type="submit">Entrar ${icon("arrow")}</button>
+          </form>
+          <div class="login-demo-note"><strong>Conta inicial do projeto</strong><span>admin@exemplo.pt · senhaAdmin</span><small>Modo de demonstração: a validação é local. Para produção, a autenticação deve ser feita pelo backend.</small></div>
+        </div>
+      </section>
+    </main>`;
+}
+
 function render() {
-  if (!roleViews[activeRole].nav.includes(activeView)) activeView = "overview";
   const app = document.querySelector("#app");
+  if (!isAuthenticated) {
+    app.innerHTML = renderLogin();
+    return;
+  }
+  if (!roleViews[activeRole].nav.includes(activeView)) activeView = "overview";
   app.innerHTML = `
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#" data-action="navigate" data-view="overview">
@@ -169,10 +209,8 @@ function render() {
         <div class="breadcrumb">Colónias <span aria-hidden="true">/</span> <strong>${titles[activeView][0]}</strong></div>
         <div class="topbar-actions">
           <label class="search-box">${icon("search")}<input id="global-search" type="search" value="${escapeHtml(query)}" placeholder="Pesquisar..." aria-label="Pesquisar nesta página"></label>
-          <select class="role-select" id="role-select" aria-label="Mudar perfil de demonstração">
-            ${Object.keys(roleViews).map((role) => `<option value="${role}" ${role === activeRole ? "selected" : ""}>${role === "Administrador" ? "Administrador" : role}</option>`).join("")}
-          </select>
-          ${currentPerson() ? `<div class="user-chip"><span class="avatar">${escapeHtml(initials(currentPerson().name))}</span><span><span class="user-name">${escapeHtml(currentPerson().name)}</span><span class="user-role">${escapeHtml(roleViews[activeRole].label)}</span></span></div>` : `<div class="user-chip"><span class="avatar">AD</span><span><span class="user-name">Equipa central</span><span class="user-role">Administrador</span></span></div>`}
+          <div class="user-chip"><span class="avatar">AD</span><span><span class="user-name">Administrador</span><span class="user-role">Sessão iniciada</span></span></div>
+          <button class="button secondary logout-button" data-action="logout">${icon("logout")}<span>Terminar sessão</span></button>
         </div>
       </header>
       <main class="content" id="main-content">${renderView()}</main>
@@ -537,6 +575,15 @@ document.querySelector("#app").addEventListener("click", (event) => {
   const target = event.target.closest("[data-action]");
   if (!target) return;
   const { action, view, id, filter } = target.dataset;
+  if (action === "logout") {
+    isAuthenticated = false;
+    activeView = "overview";
+    activeFilter = "Todas";
+    query = "";
+    render();
+    return;
+  }
+  if (!isAuthenticated) return;
   if (action === "navigate") { activeView = view; activeFilter = "Todas"; query = ""; render(); document.querySelector("#sidebar").classList.remove("open"); }
   if (action === "toggle-menu") document.querySelector("#sidebar").classList.toggle("open");
   if (action === "filter") { activeFilter = filter; render(); }
@@ -563,18 +610,24 @@ document.querySelector("#app").addEventListener("click", (event) => {
   if (action === "close-modal") closeModal();
 });
 
-document.querySelector("#app").addEventListener("change", (event) => {
-  if (event.target.id === "role-select") {
-    activeRole = event.target.value;
-    activeView = "overview";
-    activeFilter = "Todas";
-    query = "";
-    render();
+document.querySelector("#app").addEventListener("submit", (event) => {
+  if (event.target.id !== "login-form") return;
+  event.preventDefault();
+  const email = event.target.elements.email.value.trim().toLowerCase();
+  const password = event.target.elements.password.value;
+  if (email !== "admin@exemplo.pt" || password !== "senhaAdmin") {
+    loginMessage = "Email ou palavra-passe incorretos.";
+    document.querySelector("#login-error").textContent = loginMessage;
+    return;
   }
+  loginMessage = "";
+  isAuthenticated = true;
+  activeRole = "Administrador";
+  render();
 });
 
 document.querySelector("#app").addEventListener("input", (event) => {
-  if (event.target.id !== "global-search") return;
+  if (!isAuthenticated || event.target.id !== "global-search") return;
   const cursor = event.target.selectionStart;
   query = event.target.value;
   const inputValue = query;
