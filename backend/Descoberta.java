@@ -13,7 +13,6 @@ public class Descoberta
 
   private static int contadorId = 1;
 
-  // Removi a data dos parametros do constructor. A data da descoberta passa a ser a data atual que é obtida com o LocalDate
   public Descoberta(Missao missaoAssociada, Habitante habitanteResponsavel, String tipo, LocalDate data,
       String descricao)
   {

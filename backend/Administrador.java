@@ -31,6 +31,23 @@ public class Administrador extends Utilizador
     return new Colonia(nome, planeta, this.listaColonias);
   }
 
+  public void removerColonia(Colonia colonia)
+  {
+    if (colonia == null || !listaColonias.getColonias().contains(colonia))
+      throw new IllegalArgumentException("A colónia não está registada no sistema.");
+
+    if (!colonia.getHabitantes().isEmpty())
+      throw new IllegalStateException("Não é possível remover uma colónia com habitantes.");
+
+    for (Missao missao : listaMissoes.getMissoes())
+    {
+      if (missao.getColonia() == colonia)
+        throw new IllegalStateException("Não é possível remover uma colónia associada a missões.");
+    }
+
+    listaColonias.removerColonia(colonia);
+  }
+
   public void renomearColonia(Colonia colonia, String novoNome)
   {
     if (colonia == null)

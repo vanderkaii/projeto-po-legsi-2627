@@ -19,7 +19,7 @@ public class ListaDescobertas
 
   public void adicionarDescoberta(Descoberta descoberta)
   {
-    if (descobertas == null)
+    if (descoberta == null)
       throw new IllegalArgumentException("Descoberta inválida.");
 
     if (descobertas.contains(descoberta))

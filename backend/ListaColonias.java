@@ -12,6 +12,11 @@ public class ListaColonias
     this.colonias = new ArrayList<>();
   }
 
+  public ArrayList<Colonia> getColonias()
+  {
+    return this.colonias;
+  }
+
   public void adicionarColonia(Colonia colonia)
   {
     if (colonia == null)

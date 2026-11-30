@@ -12,12 +12,8 @@ public class Login
     this.listaUtilizadores = listaUtilizadores;
   }
 
-  public boolean autenticar(String email, String password)
+  public Utilizador autenticar(String email, String password)
   {
-    if (email == null || password == null)
-      return false;
-
-    Utilizador utilizador = this.listaUtilizadores.procurarUtilizadorPorEmail(email);
-    return utilizador != null && utilizador.getPassword().equals(password);
+    return this.listaUtilizadores.autenticar(email, password);
   }
 }
