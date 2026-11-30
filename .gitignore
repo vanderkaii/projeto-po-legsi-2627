@@ -1,3 +1,8 @@
+*mockups
+*.txt
+*.pdf
+*.png
+
 # Compiled class file
 *.class
 
