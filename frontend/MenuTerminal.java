@@ -18,7 +18,6 @@ import backend.Utilizador;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Function;
 
 public class MenuTerminal
 {
@@ -198,29 +197,47 @@ public class MenuTerminal
   {
     String nome = consola.lerString("Nome da colónia:");
     String planeta = consola.lerString("Planeta:");
-    executar(() -> administrador.criarColonia(nome, planeta));
+    try
+    {
+      administrador.criarColonia(nome, planeta);
+    } catch (IllegalArgumentException | IllegalStateException erro)
+    {
+      mostrarErro(erro);
+    }
   }
 
   private void editarColonia(Administrador administrador)
   {
-    Colonia colonia = escolher("Selecione a colónia:", listaColonias.getColonias(), this::rotuloColonia);
+    Colonia colonia = escolherColonia("Selecione a colónia:", listaColonias.getColonias());
     if (colonia == null)
       return;
 
     String nome = consola.lerString("Novo nome:");
-    executar(() -> administrador.renomearColonia(colonia, nome));
+    try
+    {
+      administrador.renomearColonia(colonia, nome);
+    } catch (IllegalArgumentException | IllegalStateException erro)
+    {
+      mostrarErro(erro);
+    }
   }
 
   private void removerColonia(Administrador administrador)
   {
-    Colonia colonia = escolher("Selecione a colónia:", listaColonias.getColonias(), this::rotuloColonia);
+    Colonia colonia = escolherColonia("Selecione a colónia:", listaColonias.getColonias());
     if (colonia == null)
       return;
 
     if (!confirmar("Remover " + colonia.getNome() + "?"))
       return;
 
-    executar(() -> administrador.removerColonia(colonia));
+    try
+    {
+      administrador.removerColonia(colonia);
+    } catch (IllegalArgumentException | IllegalStateException erro)
+    {
+      mostrarErro(erro);
+    }
   }
 
   private void menuPessoas(Administrador administrador)
@@ -276,7 +293,13 @@ public class MenuTerminal
 
     if (tipo == 2)
     {
-      executar(() -> administrador.adicionarGestor(new GestorColonia(nome, email, password, listaMissoes)));
+      try
+      {
+        administrador.adicionarGestor(new GestorColonia(nome, email, password, listaMissoes));
+      } catch (IllegalArgumentException | IllegalStateException erro)
+      {
+        mostrarErro(erro);
+      }
       return;
     }
 
@@ -287,7 +310,7 @@ public class MenuTerminal
     else if (profissao == 2)
       campoEspecifico = consola.lerString("Especialidade técnica:");
 
-    Colonia colonia = escolher("Selecione a colónia:", listaColonias.getColonias(), this::rotuloColonia);
+    Colonia colonia = escolherColonia("Selecione a colónia:", listaColonias.getColonias());
     if (colonia == null)
     {
       consola.escreverErro("Crie uma colónia antes de registar um habitante.");
@@ -295,7 +318,7 @@ public class MenuTerminal
     }
 
     String valorEspecifico = campoEspecifico;
-    executar(() ->
+    try
     {
       Habitante habitante;
       if (profissao == 1)
@@ -305,12 +328,15 @@ public class MenuTerminal
       else
         habitante = new Explorador(nome, email, password);
       administrador.adicionarHabitanteColonia(colonia, habitante);
-    });
+    } catch (IllegalArgumentException | IllegalStateException erro)
+    {
+      mostrarErro(erro);
+    }
   }
 
   private void editarPessoa(Administrador administrador)
   {
-    Utilizador utilizador = escolher("Selecione a pessoa:", obterPessoasGeriveis(), this::rotuloUtilizador);
+    Utilizador utilizador = escolherUtilizador("Selecione a pessoa:", obterPessoasGeriveis());
     if (utilizador == null)
       return;
 
@@ -319,7 +345,7 @@ public class MenuTerminal
     {
       List<Colonia> coloniasDisponiveis = new ArrayList<>(listaColonias.getColonias());
       coloniasDisponiveis.remove(((Habitante) utilizador).getColonia());
-      novaColonia = escolher("Selecione a nova colónia:", coloniasDisponiveis, this::rotuloColonia);
+      novaColonia = escolherColonia("Selecione a nova colónia:", coloniasDisponiveis);
       if (novaColonia == null)
         return;
     }
@@ -335,7 +361,7 @@ public class MenuTerminal
 
     Colonia coloniaSelecionada = novaColonia;
     String valorEspecifico = campoEspecifico;
-    executar(() ->
+    try
     {
       if (coloniaSelecionada != null)
       {
@@ -356,22 +382,28 @@ public class MenuTerminal
         ((Cientista) utilizador).setAreaCientifica(valorEspecifico);
       else if (utilizador instanceof Engenheiro && !valorEspecifico.isBlank())
         ((Engenheiro) utilizador).setEspecialidadeTecnica(valorEspecifico);
-    });
+    } catch (IllegalArgumentException | IllegalStateException erro)
+    {
+      mostrarErro(erro);
+    }
   }
 
   private void removerPessoa(Administrador administrador)
   {
-    Utilizador utilizador = escolher("Selecione a pessoa:", obterPessoasGeriveis(), this::rotuloUtilizador);
+    Utilizador utilizador = escolherUtilizador("Selecione a pessoa:", obterPessoasGeriveis());
     if (utilizador == null || !confirmar("Remover " + utilizador.getNome() + "?"))
       return;
 
-    executar(() ->
+    try
     {
       if (utilizador instanceof GestorColonia)
         administrador.removerGestor((GestorColonia) utilizador);
       else if (utilizador instanceof Habitante)
         administrador.removerHabitante((Habitante) utilizador);
-    });
+    } catch (IllegalArgumentException | IllegalStateException erro)
+    {
+      mostrarErro(erro);
+    }
   }
 
   private void menuGestor(GestorColonia gestor)
@@ -461,13 +493,12 @@ public class MenuTerminal
 
   private void criarMissao(GestorColonia gestor)
   {
-    Colonia colonia = escolher("Selecione a colónia:", listaColonias.getColonias(), this::rotuloColonia);
+    Colonia colonia = escolherColonia("Selecione a colónia:", listaColonias.getColonias());
     if (colonia == null)
       return;
 
     List<Habitante> candidatos = new ArrayList<>(colonia.getHabitantes());
-    Habitante primeiroParticipante = escolher("Selecione pelo menos um participante:", candidatos,
-        this::rotuloHabitante);
+    Habitante primeiroParticipante = escolherHabitante("Selecione pelo menos um participante:", candidatos);
     if (primeiroParticipante == null)
     {
       consola.escreverErro("A colónia precisa de ter habitantes para criar uma missão.");
@@ -476,7 +507,7 @@ public class MenuTerminal
 
     String designacao = consola.lerString("Designação da missão:");
     String objetivo = consola.lerString("Objetivo da missão:");
-    executar(() ->
+    try
     {
       Missao missao = new Missao(designacao, objetivo, gestor, colonia, listaMissoes);
       gestor.adicionarParticipante(primeiroParticipante, missao);
@@ -484,7 +515,7 @@ public class MenuTerminal
 
       while (!candidatos.isEmpty() && confirmar("Adicionar mais um participante?"))
       {
-        Habitante participante = escolher("Selecione o participante:", candidatos, this::rotuloHabitante);
+        Habitante participante = escolherHabitante("Selecione o participante:", candidatos);
         if (participante == null)
           break;
         gestor.adicionarParticipante(participante, missao);
@@ -492,12 +523,15 @@ public class MenuTerminal
       }
 
       consola.escrever("Missão criada: " + rotuloMissao(missao));
-    });
+    } catch (IllegalArgumentException | IllegalStateException erro)
+    {
+      mostrarErro(erro);
+    }
   }
 
   private void editarMissao(GestorColonia gestor)
   {
-    Missao missao = escolher("Selecione a missão:", obterMissoesDoGestor(gestor), this::rotuloMissao);
+    Missao missao = escolherMissao("Selecione a missão:", obterMissoesDoGestor(gestor));
     if (missao == null)
       return;
 
@@ -514,7 +548,7 @@ public class MenuTerminal
 
       List<Colonia> coloniasDisponiveis = new ArrayList<>(listaColonias.getColonias());
       coloniasDisponiveis.remove(missao.getColonia());
-      novaColonia = escolher("Selecione a nova colónia:", coloniasDisponiveis, this::rotuloColonia);
+      novaColonia = escolherColonia("Selecione a nova colónia:", coloniasDisponiveis);
       if (novaColonia == null)
         return;
 
@@ -524,7 +558,7 @@ public class MenuTerminal
     }
 
     Colonia coloniaAtualizada = novaColonia;
-    executar(() ->
+    try
     {
       if (!designacao.isBlank())
         gestor.mudarDesignacao(designacao, missao);
@@ -532,12 +566,15 @@ public class MenuTerminal
         gestor.mudarObjetivo(objetivo, missao);
       if (coloniaAtualizada != null)
         gestor.mudarColoniaDaMissao(coloniaAtualizada, missao);
-    });
+    } catch (IllegalArgumentException | IllegalStateException erro)
+    {
+      mostrarErro(erro);
+    }
   }
 
   private void gerirParticipantes(GestorColonia gestor)
   {
-    Missao missao = escolher("Selecione a missão:", obterMissoesDoGestor(gestor), this::rotuloMissao);
+    Missao missao = escolherMissao("Selecione a missão:", obterMissoesDoGestor(gestor));
     if (missao == null)
       return;
 
@@ -554,16 +591,32 @@ public class MenuTerminal
           candidatos.add(habitante);
       }
 
-      Habitante habitante = escolher("Selecione o habitante:", candidatos, this::rotuloHabitante);
+      Habitante habitante = escolherHabitante("Selecione o habitante:", candidatos);
       if (habitante != null)
-        executar(() -> gestor.adicionarParticipante(habitante, missao));
+      {
+        try
+        {
+          gestor.adicionarParticipante(habitante, missao);
+        } catch (IllegalArgumentException | IllegalStateException erro)
+        {
+          mostrarErro(erro);
+        }
+      }
       return;
     }
 
     List<Habitante> participantes = participantesValidos(missao);
-    Habitante habitante = escolher("Selecione o participante:", participantes, this::rotuloHabitante);
+    Habitante habitante = escolherHabitante("Selecione o participante:", participantes);
     if (habitante != null)
-      executar(() -> gestor.removerParticipante(habitante, missao));
+    {
+      try
+      {
+        gestor.removerParticipante(habitante, missao);
+      } catch (IllegalArgumentException | IllegalStateException erro)
+      {
+        mostrarErro(erro);
+      }
+    }
   }
 
   private void alterarEstadoMissao(GestorColonia gestor)
@@ -582,18 +635,21 @@ public class MenuTerminal
         elegiveis.add(missao);
     }
 
-    Missao missao = escolher("Selecione a missão:", elegiveis, this::rotuloMissao);
+    Missao missao = escolherMissao("Selecione a missão:", elegiveis);
     if (missao == null)
       return;
 
-    executar(() ->
+    try
     {
       if (opcao == 1)
         gestor.iniciarMissao(missao);
       else
         gestor.concluirMissao(missao);
       consola.escrever("Estado atualizado: " + missao.getEstado());
-    });
+    } catch (IllegalArgumentException | IllegalStateException erro)
+    {
+      mostrarErro(erro);
+    }
   }
 
   private void registarDescoberta(GestorColonia gestor)
@@ -605,12 +661,11 @@ public class MenuTerminal
         emCurso.add(missao);
     }
 
-    Missao missao = escolher("Selecione a missão em curso:", emCurso, this::rotuloMissao);
+    Missao missao = escolherMissao("Selecione a missão em curso:", emCurso);
     if (missao == null)
       return;
 
-    Habitante responsavel = escolher("Selecione o habitante responsável:", participantesValidos(missao),
-        this::rotuloHabitante);
+    Habitante responsavel = escolherHabitante("Selecione o habitante responsável:", participantesValidos(missao));
     if (responsavel == null)
       return;
 
@@ -628,12 +683,15 @@ public class MenuTerminal
     }
 
     LocalDate dataDescoberta = data;
-    executar(() ->
+    try
     {
       Descoberta descoberta = new Descoberta(missao, responsavel, tipo, dataDescoberta, descricao);
       listaDescobertas.adicionarDescoberta(descoberta);
       consola.escrever("Descoberta registada: " + descoberta.getId());
-    });
+    } catch (IllegalArgumentException | IllegalStateException erro)
+    {
+      mostrarErro(erro);
+    }
   }
 
   private void listarHabitantes()
@@ -790,7 +848,7 @@ public class MenuTerminal
       campoEspecifico = consola.lerString("Nova especialidade técnica (Enter para manter):");
 
     String valorEspecifico = campoEspecifico;
-    executar(() ->
+    try
     {
       if (!email.isBlank())
         listaUtilizadores.alterarEmail(habitante, email);
@@ -802,7 +860,10 @@ public class MenuTerminal
         ((Cientista) habitante).setAreaCientifica(valorEspecifico);
       else if (habitante instanceof Engenheiro && !valorEspecifico.isBlank())
         ((Engenheiro) habitante).setEspecialidadeTecnica(valorEspecifico);
-    });
+    } catch (IllegalArgumentException | IllegalStateException erro)
+    {
+      mostrarErro(erro);
+    }
   }
 
   private void listarMissoes(List<Missao> missoes)
@@ -900,20 +961,64 @@ public class MenuTerminal
         + missao.getEstado() + " | participantes: " + participantesValidos(missao).size();
   }
 
-  private <T> T escolher(String mensagem, List<T> opcoes, Function<T, String> rotulo)
+  private Colonia escolherColonia(String mensagem, List<Colonia> opcoes)
   {
-    if (opcoes.isEmpty())
+    String[] descricoes = new String[opcoes.size()];
+    for (int i = 0; i < opcoes.size(); i++)
+      descricoes[i] = rotuloColonia(opcoes.get(i));
+
+    int indice = escolherIndice(mensagem, descricoes);
+    if (indice < 0)
+      return null;
+    return opcoes.get(indice);
+  }
+
+  private Utilizador escolherUtilizador(String mensagem, List<Utilizador> opcoes)
+  {
+    String[] descricoes = new String[opcoes.size()];
+    for (int i = 0; i < opcoes.size(); i++)
+      descricoes[i] = rotuloUtilizador(opcoes.get(i));
+
+    int indice = escolherIndice(mensagem, descricoes);
+    if (indice < 0)
+      return null;
+    return opcoes.get(indice);
+  }
+
+  private Habitante escolherHabitante(String mensagem, List<Habitante> opcoes)
+  {
+    String[] descricoes = new String[opcoes.size()];
+    for (int i = 0; i < opcoes.size(); i++)
+      descricoes[i] = rotuloHabitante(opcoes.get(i));
+
+    int indice = escolherIndice(mensagem, descricoes);
+    if (indice < 0)
+      return null;
+    return opcoes.get(indice);
+  }
+
+  private Missao escolherMissao(String mensagem, List<Missao> opcoes)
+  {
+    String[] descricoes = new String[opcoes.size()];
+    for (int i = 0; i < opcoes.size(); i++)
+      descricoes[i] = rotuloMissao(opcoes.get(i));
+
+    int indice = escolherIndice(mensagem, descricoes);
+    if (indice < 0)
+      return null;
+    return opcoes.get(indice);
+  }
+
+  private int escolherIndice(String mensagem, String[] opcoes)
+  {
+    if (opcoes.length == 0)
     {
       consola.escreverErro("Não existem opções disponíveis.");
-      return null;
+      return -1;
     }
 
     consola.escrever(mensagem);
-    String[] descricoes = new String[opcoes.size()];
-    for (int i = 0; i < opcoes.size(); i++)
-      descricoes[i] = rotulo.apply(opcoes.get(i));
-
-    return opcoes.get(consola.lerInteiro(descricoes) - 1);
+    return consola.lerInteiro(opcoes) - 1;
   }
 
   private boolean confirmar(String mensagem)
@@ -922,14 +1027,8 @@ public class MenuTerminal
     return consola.lerInteiro(new String[] { "Sim", "Não" }) == 1;
   }
 
-  private void executar(Runnable acao)
+  private void mostrarErro(RuntimeException erro)
   {
-    try
-    {
-      acao.run();
-    } catch (IllegalArgumentException | IllegalStateException erro)
-    {
-      consola.escreverErro(erro.getMessage());
-    }
+    consola.escreverErro(erro.getMessage());
   }
 }

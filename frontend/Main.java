@@ -17,7 +17,7 @@ public class Main
     ListaUtilizadores listaUtilizadores = new ListaUtilizadores();
     Consola consola = new Consola();
 
-    Administrador administrador = new Administrador("Administrador", "admin@exemplo.pt", "senhaAdmin",
+    Administrador administrador = new Administrador("Administrador", "admin@colonias.pt", "admin",
         listaColonias, listaMissoes, listaUtilizadores);
     listaUtilizadores.adicionarUtilizador(administrador);
 
