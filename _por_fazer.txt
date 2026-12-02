@@ -1,4 +1,2 @@
-- Integridade
-- Administrador
-- Login/Autenticação
-- Menus (ultima coisa)
+- Organizar o frontend
+- Persistência de dados
