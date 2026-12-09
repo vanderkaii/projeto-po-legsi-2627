@@ -1,3 +1,5 @@
+package backend;
+
 public abstract class Utilizador
 {
   private String nome;
@@ -62,8 +64,4 @@ public abstract class Utilizador
     this.password = password;
   }
 
-  public boolean autenticar(String password)
-  {
-    return this.password.equals(password);
-  }
 }

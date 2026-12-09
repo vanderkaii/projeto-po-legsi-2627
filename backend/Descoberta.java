@@ -1,3 +1,5 @@
+package backend;
+
 import java.time.LocalDate;
 
 public class Descoberta
@@ -11,7 +13,6 @@ public class Descoberta
 
   private static int contadorId = 1;
 
-  // Removi a data dos parametros do constructor. A data da descoberta passa a ser a data atual que é obtida com o LocalDate
   public Descoberta(Missao missaoAssociada, Habitante habitanteResponsavel, String tipo, LocalDate data,
       String descricao)
   {
@@ -32,8 +33,7 @@ public class Descoberta
     this.habitanteResponsavel = habitanteResponsavel;
     setTipo(tipo);
     this.data = LocalDate.now();
-    setDescricao(descricao); // Aqui eu substitui pelo setter (em vez de ter this.descricao = descricao) porque se houver alguma verificaçao, podemos aproveitar a do setter (DRY = DON'T REPEAT YOURSELF)
-                              // É a mesma lógica para qualquer setter no constructor
+    setDescricao(descricao);
 
     missaoAssociada.adicionarDescoberta(this);
   }
@@ -53,6 +53,12 @@ public class Descoberta
     return habitanteResponsavel;
   }
 
+  public void removerHabitanteResponsavel(Habitante habitante)
+  {
+    if (this.habitanteResponsavel == habitante)
+      this.habitanteResponsavel = null;
+  }
+
   public String getTipo()
   {
     return tipo;
@@ -60,6 +66,9 @@ public class Descoberta
 
   public void setTipo(String tipo)
   {
+    if (tipo == null || tipo.isBlank())
+      throw new IllegalArgumentException("O tipo da descoberta não pode estar vazio.");
+
     this.tipo = tipo;
   }
 
@@ -75,6 +84,9 @@ public class Descoberta
 
   public void setDescricao(String descricao)
   {
+    if (descricao == null || descricao.isBlank())
+      throw new IllegalArgumentException("A descrição da descoberta não pode estar vazia.");
+
     this.descricao = descricao;
   }
 
