@@ -28,10 +28,6 @@ public abstract class Habitante extends Utilizador
 
   public void setProfissao(String profissao)
   {
-    /*
-     * if (profissao == null || profissao.isEmpty()) { throw new
-     * IllegalArgumentException("Profissão inválida"); }
-     */
     this.profissao = profissao;
   }
 
@@ -48,9 +44,6 @@ public abstract class Habitante extends Utilizador
   @Override
   public String toString()
   {
-    // É um operador ternario. é uma forma mais compacta do if... else.
-    // Neste caso, se colonia for null, mostra "nenhuma". Se não, mostra
-    // colonia.getNome()
     String nomeColonia = this.colonia == null ? "nenhuma" : this.colonia.getNome();
 
     return "Habitante{id='" + this.id + "', nome='" + getNome() + "', email='" + getEmail() + "', profissao='"
@@ -88,9 +81,6 @@ public abstract class Habitante extends Utilizador
     }
   }
 
-  /*
-   * ESTATISTICAS PESSOAIS: Descobertas realizadas, missoes concluidas
-   */
   public void verEstatisticas(ListaDescobertas descobertas, ListaMissoes missoes)
   {
     int missoesConcluidas = 0;

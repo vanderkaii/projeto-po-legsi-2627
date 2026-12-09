@@ -37,7 +37,6 @@ public class Missao
     listaMissoes.adicionarMissao(this);
   }
 
-  // setters e getters
   public String getId()
   {
     return this.id;
@@ -126,7 +125,6 @@ public class Missao
 
   public void adicionarParticipante(Habitante habitante)
   {
-    // Verificações
     if (habitante == null)
       throw new IllegalArgumentException("Habitante inválido.");
 

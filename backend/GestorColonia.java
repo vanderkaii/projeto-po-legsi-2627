@@ -1,12 +1,6 @@
 
 package backend;
 
-/*
-1. Autenticar-se
-2. Criar e gerir missões (adicionar/remover participantes)
-3. Registar descobertas
-4. Acompanhar o progresso e estado das missões
-*/
 public class GestorColonia extends Utilizador
 {
   private String id;

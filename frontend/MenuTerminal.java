@@ -22,6 +22,7 @@ public class MenuTerminal extends MenuBase
       throw new IllegalArgumentException("Os serviços da aplicação são inválidos.");
     this.login = login;
   }
+
   public void iniciar()
   {
     consola.escrever("Sistema de Gestão de Colónias");

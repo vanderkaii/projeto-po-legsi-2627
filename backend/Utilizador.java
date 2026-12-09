@@ -4,14 +4,7 @@ public abstract class Utilizador
 {
   private String nome;
   private String email;
-  private String password; // Necessário para a funcionalidade de autenticação. Por razões de segurança, as
-                           // passwords não devem ser armazenadas em texto simples.
-                           /*
-                            PROVAVELMENTE FOI UM LLM QUE SUGERIU ISSO. NO MUNDO REAL USARIA-SE UMA HASH,
-                            MAS COMO ISTO É UM PROJETO DE
-                            UNIVERSIDADE, NÃO VAMOS SER HACKEADOS, POR ISSO NAO É NECESSÁRIO. FICA EM
-                            TEXTO SIMPLES NUM HASHMAP.
-                            */
+  private String password;
   
   public Utilizador(String nome, String email, String password)
   {
