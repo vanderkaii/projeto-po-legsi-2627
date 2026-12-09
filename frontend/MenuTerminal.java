@@ -25,7 +25,7 @@ public class MenuTerminal extends MenuBase
   public void iniciar()
   {
     consola.escrever("Sistema de Gestão de Colónias");
-    consola.escrever("Conta inicial de administrador: admin@exemplo.pt / senhaAdmin");
+    consola.escrever("Conta inicial de administrador: admin@colonias.pt / admin");
 
     while (true)
     {

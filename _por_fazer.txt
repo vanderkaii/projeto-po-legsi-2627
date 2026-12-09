@@ -1,2 +1,0 @@
-- Organizar o frontend
-- Persistência de dados

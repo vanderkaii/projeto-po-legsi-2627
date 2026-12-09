@@ -24,15 +24,15 @@ public class ListaDescobertas
 
     if (descobertas.contains(descoberta))
       throw new IllegalArgumentException("Esta descoberta já está registada na lista.");
-    
+
     descobertas.add(descoberta);
   }
-  
+
   public void removerDescoberta(Descoberta descoberta)
   {
     if (descoberta == null || !descobertas.contains(descoberta))
       throw new IllegalArgumentException("Esta descoberta não está registada na lista");
-      
+
     descobertas.remove(descoberta);
   }
 
