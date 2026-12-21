@@ -3,33 +3,27 @@ package frontend;
 import backend.Administrador;
 import backend.GestorColonia;
 import backend.Habitante;
-import backend.ListaColonias;
-import backend.ListaDescobertas;
-import backend.ListaMissoes;
-import backend.ListaUtilizadores;
-import backend.Login;
+import backend.Persistencia;
+import backend.Sistema;
+import backend.SistemaException;
 import backend.Utilizador;
 
 public class MenuTerminal extends MenuBase
 {
-  private final Login login;
-
-  public MenuTerminal(Consola consola, ListaColonias listaColonias, ListaMissoes listaMissoes,
-      ListaDescobertas listaDescobertas, ListaUtilizadores listaUtilizadores, Login login)
+  public MenuTerminal(Consola consola, Sistema sistema, Persistencia persistencia)
   {
-    super(consola, listaColonias, listaMissoes, listaDescobertas, listaUtilizadores);
-    if (login == null)
-      throw new IllegalArgumentException("Os serviços da aplicação são inválidos.");
-    this.login = login;
+    super(consola, sistema, persistencia);
   }
 
   public void iniciar()
   {
-    consola.escrever("Sistema de Gestão de Colónias");
-    consola.escrever("Conta inicial de administrador: admin@colonias.pt / admin");
-
     while (true)
     {
+      consola.limparEcra();
+      consola.escreverTitulo("Sistema de Gestão de Colónias");
+      consola.escrever("Conta inicial de administrador: admin@colonias.pt / admin");
+      consola.escrever("");
+
       int opcao = consola.lerInteiro(new String[] { "Iniciar sessão", "Sair" });
       if (opcao == 2)
         return;
@@ -39,40 +33,49 @@ public class MenuTerminal extends MenuBase
       if (email.isBlank() || password.isBlank())
       {
         consola.escreverErro("Preencha o email e a palavra-passe.");
+        consola.esperarEnter();
         continue;
       }
 
       Utilizador utilizador;
       try
       {
-        utilizador = login.autenticar(email, password);
-      } catch (IllegalArgumentException erro)
+        utilizador = sistema.autenticar(email, password);
+      } catch (SistemaException erro)
       {
         consola.escreverErro(erro.getMessage());
+        consola.esperarEnter();
         continue;
       }
 
       if (utilizador == null)
       {
         consola.escreverErro("Email ou palavra-passe incorretos.");
+        consola.esperarEnter();
         continue;
       }
 
-      abrirMenu(utilizador);
+      try
+      {
+        abrirMenu(utilizador);
+      } catch (SistemaException erro)
+      {
+        // Último recurso: se um erro escapar a todos os menus, volta ao ecrã de entrada.
+        consola.escreverErro(erro.getMessage());
+        consola.esperarEnter();
+      }
+      gravar();
     }
   }
 
   private void abrirMenu(Utilizador utilizador)
   {
     if (utilizador instanceof Administrador)
-      new MenuAdministrador(consola, listaColonias, listaMissoes, listaDescobertas, listaUtilizadores)
-          .iniciar((Administrador) utilizador);
+      new MenuAdministrador(consola, sistema, persistencia).iniciar((Administrador) utilizador);
     else if (utilizador instanceof GestorColonia)
-      new MenuGestor(consola, listaColonias, listaMissoes, listaDescobertas, listaUtilizadores)
-          .iniciar((GestorColonia) utilizador);
+      new MenuGestor(consola, sistema, persistencia).iniciar((GestorColonia) utilizador);
     else if (utilizador instanceof Habitante)
-      new MenuHabitante(consola, listaColonias, listaMissoes, listaDescobertas, listaUtilizadores)
-          .iniciar((Habitante) utilizador);
+      new MenuHabitante(consola, sistema, persistencia).iniciar((Habitante) utilizador);
     else
       consola.escreverErro("O tipo de conta não tem um menu associado.");
   }

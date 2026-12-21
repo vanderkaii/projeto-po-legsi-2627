@@ -1,93 +1,87 @@
 package backend;
 
+import java.io.Serializable;
 import java.time.LocalDate;
 
-public class Descoberta
+public class Descoberta implements Serializable
 {
-  private String id;
-  private Missao missaoAssociada;
-  private Habitante habitanteResponsavel;
+  private static final long serialVersionUID = 1L;
+
+  private final String id;
+  private final Missao missaoAssociada;
+  private final Habitante habitanteResponsavel;
   private String tipo;
-  private LocalDate data; // ns oq é isto oops
+  private final LocalDate data;
   private String descricao;
 
-  private static int contadorId = 1;
-
-  public Descoberta(Missao missaoAssociada, Habitante habitanteResponsavel, String tipo, LocalDate data,
-      String descricao)
+  // A data é a do registo: o gestor não a escreve.
+  Descoberta(String id, Missao missaoAssociada, Habitante habitanteResponsavel, String tipo, String descricao)
   {
+    if (id == null || id.isBlank())
+      throw new IllegalArgumentException("ID inválido.");
+
     if (missaoAssociada == null || habitanteResponsavel == null)
       throw new IllegalArgumentException("Missão ou habitante inválidos.");
 
-    if (!missaoAssociada.procurarHabitanteNaMissao(habitanteResponsavel))
-      throw new IllegalArgumentException("O habitante não participa nesta missão.");
-
-    if (tipo == null || tipo.isBlank() || descricao == null || descricao.isBlank() || data == null)
-      throw new IllegalArgumentException("Os dados da descoberta são inválidos.");
-
-    if (data.isAfter(LocalDate.now()))
-      throw new IllegalArgumentException("A data da descoberta não pode ser futura.");
-
-    this.id = "D" + contadorId++;
+    this.id = id;
     this.missaoAssociada = missaoAssociada;
     this.habitanteResponsavel = habitanteResponsavel;
     setTipo(tipo);
-    this.data = LocalDate.now();
     setDescricao(descricao);
-
-    missaoAssociada.adicionarDescoberta(this);
+    this.data = LocalDate.now();
   }
 
   public String getId()
   {
-    return id;
+    return this.id;
   }
 
   public Missao getMissaoAssociada()
   {
-    return missaoAssociada;
+    return this.missaoAssociada;
   }
 
   public Habitante getHabitanteResponsavel()
   {
-    return habitanteResponsavel;
-  }
-
-  public void removerHabitanteResponsavel(Habitante habitante)
-  {
-    if (this.habitanteResponsavel == habitante)
-      this.habitanteResponsavel = null;
+    return this.habitanteResponsavel;
   }
 
   public String getTipo()
   {
-    return tipo;
+    return this.tipo;
   }
 
   public void setTipo(String tipo)
   {
     if (tipo == null || tipo.isBlank())
-      throw new IllegalArgumentException("O tipo da descoberta não pode estar vazio.");
+      throw new DadosInvalidosException("O tipo da descoberta não pode estar vazio.");
 
     this.tipo = tipo;
   }
 
   public LocalDate getData()
   {
-    return data;
+    return this.data;
   }
 
   public String getDescricao()
   {
-    return descricao;
+    return this.descricao;
   }
 
   public void setDescricao(String descricao)
   {
     if (descricao == null || descricao.isBlank())
-      throw new IllegalArgumentException("A descrição da descoberta não pode estar vazia.");
+      throw new DadosInvalidosException("A descrição da descoberta não pode estar vazia.");
 
     this.descricao = descricao;
   }
 
+  @Override
+  public String toString()
+  {
+    return "Descoberta{id='" + this.id + "', missao='" + this.missaoAssociada.getId()
+        + "', responsavel='" + this.habitanteResponsavel.getNome() + "', tipo='" + this.tipo
+        + "', data=" + this.data + ", descricao='" + this.descricao + "'}";
+  }
 }

@@ -2,33 +2,21 @@ package backend;
 
 public abstract class Habitante extends Utilizador
 {
-  private String id;
-  private String profissao;
+  private static final long serialVersionUID = 1L;
+
   private Colonia colonia;
 
-  private static int contadorId = 1; // Variável que serve de contador para o número do ID.
-                                     // static significa que é uma variável partilhada
-                                     // por esta classe e todas as suas instâncias.
-
-  public Habitante(String nomeCompleto, String emailInstitucional, String password)
+  protected Habitante(String id, String nomeCompleto, String emailInstitucional, String password)
   {
-    super(nomeCompleto, emailInstitucional, password);
-    this.id = "H" + contadorId++;
+    super(id, nomeCompleto, emailInstitucional, password);
   }
 
-  public String getId()
-  {
-    return this.id;
-  }
+  public abstract String getProfissao();
 
-  public String getProfissao()
+  @Override
+  public String getTipo()
   {
-    return this.profissao;
-  }
-
-  public void setProfissao(String profissao)
-  {
-    this.profissao = profissao;
+    return getProfissao();
   }
 
   public Colonia getColonia()
@@ -36,7 +24,8 @@ public abstract class Habitante extends Utilizador
     return this.colonia;
   }
 
-  public void setColonia(Colonia colonia)
+  // Só a Colonia altera esta associação, para os dois lados ficarem sempre coerentes.
+  void setColonia(Colonia colonia)
   {
     this.colonia = colonia;
   }
@@ -46,61 +35,7 @@ public abstract class Habitante extends Utilizador
   {
     String nomeColonia = this.colonia == null ? "nenhuma" : this.colonia.getNome();
 
-    return "Habitante{id='" + this.id + "', nome='" + getNome() + "', email='" + getEmail() + "', profissao='"
-        + this.profissao + "', colonia='" + nomeColonia + "'}";
-  }
-
-  public void verTodasMissoes(ListaMissoes missoes)
-  {
-    for (Missao missao : missoes.getMissoes())
-    {
-      if (missao.getEquipaParticipante().contains(this))
-      {
-        System.out.println(missao);
-      }
-    }
-  }
-
-  public void verMissoesPorEstado(ListaMissoes missoes, Missao.EstadoMissao estado)
-  {
-    for (Missao missao : missoes.getMissoes())
-    {
-      if (missao.getEquipaParticipante().contains(this) && missao.getEstado() == estado)
-      {
-        System.out.println(missao);
-      }
-    }
-  }
-
-  public void verDescobertas(ListaDescobertas descobertas)
-  {
-    for (Descoberta descoberta : descobertas.getDescobertas())
-    {
-      if (descoberta.getHabitanteResponsavel() == this)
-        System.out.println(descoberta);
-    }
-  }
-
-  public void verEstatisticas(ListaDescobertas descobertas, ListaMissoes missoes)
-  {
-    int missoesConcluidas = 0;
-    int descobertasRealizadas = 0;
-
-    for (Missao missao : missoes.getMissoes())
-    {
-      if (missao.getEquipaParticipante().contains(this) && missao.getEstado() == Missao.EstadoMissao.Concluida)
-      {
-        missoesConcluidas++;
-      }
-    }
-
-    for (Descoberta descoberta : descobertas.getDescobertas())
-    {
-      if (descoberta.getHabitanteResponsavel() == this)
-        descobertasRealizadas++;
-    }
-
-    String.format("Missoes concluidas: %d", missoesConcluidas);
-    String.format("Descobertas realizadas: %d", descobertasRealizadas);
+    return "Habitante{id='" + getId() + "', nome='" + getNome() + "', email='" + getEmail() + "', profissao='"
+        + getProfissao() + "', colonia='" + nomeColonia + "'}";
   }
 }

@@ -1,44 +1,27 @@
-
 package backend;
 
 public class GestorColonia extends Utilizador
 {
-  private String id;
-  private final ListaMissoes listaMissoes;
+  private static final long serialVersionUID = 1L;
 
-  private static int contadorId = 1;
-
-  public GestorColonia(String nome, String email, String password, ListaMissoes listaMissoes)
+  GestorColonia(String id, String nome, String email, String password)
   {
-    super(nome, email, password);
-    if (listaMissoes == null)
-      throw new IllegalArgumentException("Lista de missões inválida.");
-
-    this.id = "G" + contadorId++;
-    this.listaMissoes = listaMissoes;
+    super(id, nome, email, password);
   }
 
-  public String getId()
+  @Override
+  public String getTipo()
   {
-    return id;
+    return "Gestor";
   }
 
-  private void verificarPermissao(Missao missao)
+  void verificarPermissao(Missao missao)
   {
     if (missao == null)
       throw new IllegalArgumentException("Missão inválida.");
 
     if (missao.getGestor() != this)
-      throw new IllegalArgumentException("Não tem permissão para gerir esta missão.");
-  }
-
-  public void verMissoesSupervisionadas()
-  {
-    for (Missao missao : listaMissoes.getMissoes())
-    {
-      if (missao.getGestor() == this)
-        System.out.println(missao);
-    }
+      throw new SemPermissaoException("Não tem permissão para gerir esta missão.");
   }
 
   public void mudarObjetivo(String novoObjetivo, Missao missao)
@@ -59,15 +42,11 @@ public class GestorColonia extends Utilizador
 
     if (novaColonia == null)
       throw new IllegalArgumentException("Colónia inválida.");
-    
+
+    // Verificado antes de esvaziar a equipa, para o erro falar da colónia e não da equipa.
+    missao.verificarPodeMudarColonia();
     missao.removerTodosParticipantes();
     missao.setColonia(novaColonia);
-  }
-
-  public void verParticipantes(Missao missao)
-  {
-    verificarPermissao(missao);
-    missao.verParticipantes();
   }
 
   public void adicionarParticipante(Habitante habitante, Missao missao)
@@ -94,21 +73,9 @@ public class GestorColonia extends Utilizador
     missao.concluirMissao();
   }
 
-  public void registarDescoberta(Descoberta descoberta, Missao missao)
-  {
-    verificarPermissao(missao);
-    missao.adicionarDescoberta(descoberta);
-  }
-
-  public boolean procurarHabitanteEmMissao(Habitante habitante, Missao missao)
-  {
-    verificarPermissao(missao);
-    return missao.procurarHabitanteNaMissao(habitante);
-  }
-
   @Override
   public String toString()
   {
-    return "GestorColonia{id='" + this.id + "', nome='" + getNome() + "', email='" + getEmail() + "'}";
+    return "GestorColonia{id='" + getId() + "', nome='" + getNome() + "', email='" + getEmail() + "'}";
   }
 }

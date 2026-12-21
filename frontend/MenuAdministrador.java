@@ -1,206 +1,238 @@
 package frontend;
 
 import backend.Administrador;
-import backend.Cientista;
 import backend.Colonia;
-import backend.Engenheiro;
-import backend.Explorador;
+import backend.IEspecializado;
 import backend.GestorColonia;
 import backend.Habitante;
-import backend.ListaColonias;
-import backend.ListaDescobertas;
-import backend.ListaMissoes;
-import backend.ListaUtilizadores;
 import backend.Missao;
+import backend.Persistencia;
+import backend.Sistema;
+import backend.SistemaException;
 import backend.Utilizador;
 import java.util.ArrayList;
 import java.util.List;
 
 public class MenuAdministrador extends MenuBase
 {
-  MenuAdministrador(Consola consola, ListaColonias listaColonias, ListaMissoes listaMissoes,
-      ListaDescobertas listaDescobertas, ListaUtilizadores listaUtilizadores)
+  MenuAdministrador(Consola consola, Sistema sistema, Persistencia persistencia)
   {
-    super(consola, listaColonias, listaMissoes, listaDescobertas, listaUtilizadores);
+    super(consola, sistema, persistencia);
   }
 
   public void iniciar(Administrador administrador)
   {
-    consola.escrever("Sessão iniciada como administrador: " + administrador.getNome());
-
     while (true)
     {
+      consola.limparEcra();
+      consola.escreverTitulo("Administrador: " + administrador.getNome());
       int opcao = consola.lerInteiro(
           new String[] { "Visão geral", "Colónias", "Habitantes e gestores", "Missões", "Terminar sessão" });
-      switch (opcao)
+
+      // Depois de uma ação espera-se por Enter, para dar tempo de ler o resultado.
+      // Ao voltar de um submenu não é preciso, porque não há nada novo no ecrã.
+      boolean esperar = true;
+      try
       {
-        case 1:
-          mostrarPainelAdministrador();
-          break;
-        case 2:
-          menuColonias(administrador);
-          break;
-        case 3:
-          menuPessoas(administrador);
-          break;
-        case 4:
-          listarMissoes(listaMissoes.getMissoes());
-          break;
-        case 5:
-          return;
-        default:
-          throw new IllegalStateException("Opção de administrador inesperada.");
+        switch (opcao)
+        {
+          case 1:
+            mostrarPainelAdministrador();
+            break;
+          case 2:
+            menuColonias();
+            esperar = false;
+            break;
+          case 3:
+            menuPessoas();
+            esperar = false;
+            break;
+          case 4:
+            listarMissoes(sistema.getMissoes());
+            break;
+          case 5:
+            return;
+          default:
+            throw new IllegalStateException("Opção de administrador inesperada.");
+        }
+      } catch (SistemaException erro)
+      {
+        // Rede de segurança: um erro do utilizador que escape a uma ação não fecha o programa.
+        // Os erros de programação (IllegalArgumentException, etc.) não são apanhados, para se verem.
+        consola.escreverErro(erro.getMessage());
+        esperar = true;
       }
+      gravar();
+      if (esperar)
+        consola.esperarEnter();
     }
   }
 
   private void mostrarPainelAdministrador()
   {
-    int habitantes = obterHabitantes().size();
-    int gestores = obterGestores().size();
-    int missoesEmCurso = 0;
-    for (Missao missao : listaMissoes.getMissoes())
-    {
-      if (missao.getEstado() == Missao.EstadoMissao.EmCurso)
-        missoesEmCurso++;
-    }
+    int missoesEmCurso = sistema.getMissoesPorEstado(sistema.getMissoes(), Missao.EstadoMissao.EmCurso).size();
 
-    consola.escrever("Colónias: " + listaColonias.getColonias().size());
-    consola.escrever("Habitantes: " + habitantes);
-    consola.escrever("Gestores: " + gestores);
+    consola.escrever("Colónias: " + sistema.getColonias().size());
+    consola.escrever("Habitantes: " + sistema.getHabitantes().size());
+    consola.escrever("Gestores: " + sistema.getGestores().size());
     consola.escrever("Missões em curso: " + missoesEmCurso);
-    listarMissoes(listaMissoes.getMissoes());
+    listarMissoes(sistema.getMissoes());
   }
 
-  private void menuColonias(Administrador administrador)
+  private void menuColonias()
   {
     while (true)
     {
+      consola.limparEcra();
+      consola.escreverTitulo("Administrador > Colónias");
       int opcao = consola.lerInteiro(
           new String[] { "Listar colónias", "Criar colónia", "Editar colónia", "Remover colónia", "Voltar" });
-      switch (opcao)
+      try
       {
-        case 1:
-          listarColonias();
-          break;
-        case 2:
-          criarColonia(administrador);
-          break;
-        case 3:
-          editarColonia(administrador);
-          break;
-        case 4:
-          removerColonia(administrador);
-          break;
-        case 5:
-          return;
-        default:
-          throw new IllegalStateException("Opção de colónias inesperada.");
+        switch (opcao)
+        {
+          case 1:
+            listarColonias();
+            break;
+          case 2:
+            criarColonia();
+            break;
+          case 3:
+            editarColonia();
+            break;
+          case 4:
+            removerColonia();
+            break;
+          case 5:
+            return;
+          default:
+            throw new IllegalStateException("Opção de colónias inesperada.");
+        }
+      } catch (SistemaException erro)
+      {
+        consola.escreverErro(erro.getMessage());
       }
+      gravar();
+      consola.esperarEnter();
     }
   }
 
   private void listarColonias()
   {
-    if (listaColonias.getColonias().isEmpty())
+    if (sistema.getColonias().isEmpty())
     {
       consola.escrever("Ainda não existem colónias.");
       return;
     }
 
-    for (Colonia colonia : listaColonias.getColonias())
+    for (Colonia colonia : sistema.getColonias())
     {
-      int missoesConcluidas = 0;
-      for (Missao missao : listaMissoes.getMissoes())
-      {
-        if (missao.getColonia() == colonia && missao.getEstado() == Missao.EstadoMissao.Concluida)
-          missoesConcluidas++;
-      }
-
       consola.escrever(colonia.getId() + " | " + colonia.getNome() + " | " + colonia.getPlaneta()
           + " | habitantes: " + colonia.getHabitantes().size()
-          + " | missões concluídas: " + missoesConcluidas);
+          + " | missões concluídas: " + sistema.getNumeroMissoesConcluidas(colonia));
     }
   }
 
-  private void criarColonia(Administrador administrador)
+  private void criarColonia()
   {
     String nome = consola.lerString("Nome da colónia:");
     String planeta = consola.lerString("Planeta:");
     try
     {
-      administrador.criarColonia(nome, planeta);
-    } catch (IllegalArgumentException | IllegalStateException erro)
+      Colonia colonia = sistema.criarColonia(nome, planeta);
+      consola.escrever("Colónia criada: " + rotuloColonia(colonia));
+    } catch (SistemaException erro)
     {
       consola.escreverErro(erro.getMessage());
     }
   }
 
-  private void editarColonia(Administrador administrador)
+  private void editarColonia()
   {
-    Colonia colonia = escolherColonia("Selecione a colónia:", listaColonias.getColonias());
+    Colonia colonia = escolherColonia("Selecione a colónia:", sistema.getColonias());
     if (colonia == null)
       return;
 
     String nome = consola.lerString("Novo nome:");
     try
     {
-      administrador.renomearColonia(colonia, nome);
-    } catch (IllegalArgumentException | IllegalStateException erro)
+      sistema.renomearColonia(colonia, nome);
+      consola.escrever("Colónia atualizada: " + rotuloColonia(colonia));
+    } catch (SistemaException erro)
     {
       consola.escreverErro(erro.getMessage());
     }
   }
 
-  private void removerColonia(Administrador administrador)
+  private void removerColonia()
   {
-    Colonia colonia = escolherColonia("Selecione a colónia:", listaColonias.getColonias());
+    Colonia colonia = escolherColonia("Selecione a colónia:", sistema.getColonias());
     if (colonia == null)
       return;
 
-    if (!confirmar("Remover " + colonia.getNome() + "?"))
+    int numeroHabitantes = colonia.getHabitantes().size();
+    if (numeroHabitantes == 0 && !confirmar("Remover " + colonia.getNome() + "?"))
+      return;
+
+    if (numeroHabitantes > 0 && !confirmar("A colónia " + colonia.getNome() + " tem " + numeroHabitantes
+        + " habitante(s). Remover a colónia e apagar todos os seus habitantes do sistema?"))
       return;
 
     try
     {
-      administrador.removerColonia(colonia);
-    } catch (IllegalArgumentException | IllegalStateException erro)
+      if (numeroHabitantes == 0)
+        sistema.removerColonia(colonia);
+      else
+        sistema.removerColoniaComHabitantes(colonia);
+      consola.escrever("Colónia removida: " + colonia.getNome()
+          + (numeroHabitantes > 0 ? " (" + numeroHabitantes + " habitante(s) apagado(s))" : ""));
+    } catch (SistemaException erro)
     {
       consola.escreverErro(erro.getMessage());
     }
   }
 
-  private void menuPessoas(Administrador administrador)
+  private void menuPessoas()
   {
     while (true)
     {
+      consola.limparEcra();
+      consola.escreverTitulo("Administrador > Habitantes e gestores");
       int opcao = consola.lerInteiro(
           new String[] { "Listar habitantes e gestores", "Adicionar pessoa", "Editar pessoa", "Remover pessoa", "Voltar" });
-      switch (opcao)
+      try
       {
-        case 1:
-          listarPessoas();
-          break;
-        case 2:
-          adicionarPessoa(administrador);
-          break;
-        case 3:
-          editarPessoa(administrador);
-          break;
-        case 4:
-          removerPessoa(administrador);
-          break;
-        case 5:
-          return;
-        default:
-          throw new IllegalStateException("Opção de pessoas inesperada.");
+        switch (opcao)
+        {
+          case 1:
+            listarPessoas();
+            break;
+          case 2:
+            adicionarPessoa();
+            break;
+          case 3:
+            editarPessoa();
+            break;
+          case 4:
+            removerPessoa();
+            break;
+          case 5:
+            return;
+          default:
+            throw new IllegalStateException("Opção de pessoas inesperada.");
+        }
+      } catch (SistemaException erro)
+      {
+        consola.escreverErro(erro.getMessage());
       }
+      gravar();
+      consola.esperarEnter();
     }
   }
 
   private void listarPessoas()
   {
-    List<Utilizador> pessoas = obterPessoasGeriveis();
+    List<Utilizador> pessoas = sistema.getPessoasGeriveis();
     if (pessoas.isEmpty())
     {
       consola.escrever("Ainda não existem habitantes ou gestores.");
@@ -211,7 +243,7 @@ public class MenuAdministrador extends MenuBase
       consola.escrever(rotuloUtilizador(utilizador));
   }
 
-  private void adicionarPessoa(Administrador administrador)
+  private void adicionarPessoa()
   {
     int tipo = consola.lerInteiro(new String[] { "Habitante", "Gestor", "Cancelar" });
     if (tipo == 3)
@@ -225,8 +257,9 @@ public class MenuAdministrador extends MenuBase
     {
       try
       {
-        administrador.adicionarGestor(new GestorColonia(nome, email, password, listaMissoes));
-      } catch (IllegalArgumentException | IllegalStateException erro)
+        GestorColonia gestor = sistema.registarGestor(nome, email, password);
+        consola.escrever("Gestor registado: " + rotuloUtilizador(gestor));
+      } catch (SistemaException erro)
       {
         consola.escreverErro(erro.getMessage());
       }
@@ -240,40 +273,39 @@ public class MenuAdministrador extends MenuBase
     else if (profissao == 2)
       campoEspecifico = consola.lerString("Especialidade técnica:");
 
-    Colonia colonia = escolherColonia("Selecione a colónia:", listaColonias.getColonias());
+    Colonia colonia = escolherColonia("Selecione a colónia:", sistema.getColonias());
     if (colonia == null)
     {
       consola.escreverErro("Crie uma colónia antes de registar um habitante.");
       return;
     }
 
-    String valorEspecifico = campoEspecifico;
     try
     {
       Habitante habitante;
       if (profissao == 1)
-        habitante = new Cientista(nome, email, password, valorEspecifico);
+        habitante = sistema.registarCientista(nome, email, password, campoEspecifico, colonia);
       else if (profissao == 2)
-        habitante = new Engenheiro(nome, email, password, valorEspecifico);
+        habitante = sistema.registarEngenheiro(nome, email, password, campoEspecifico, colonia);
       else
-        habitante = new Explorador(nome, email, password);
-      administrador.adicionarHabitanteColonia(colonia, habitante);
-    } catch (IllegalArgumentException | IllegalStateException erro)
+        habitante = sistema.registarExplorador(nome, email, password, colonia);
+      consola.escrever("Habitante registado: " + rotuloUtilizador(habitante) + " | " + colonia.getNome());
+    } catch (SistemaException erro)
     {
       consola.escreverErro(erro.getMessage());
     }
   }
 
-  private void editarPessoa(Administrador administrador)
+  private void editarPessoa()
   {
-    Utilizador utilizador = escolherUtilizador("Selecione a pessoa:", obterPessoasGeriveis());
+    Utilizador utilizador = escolherUtilizador("Selecione a pessoa:", sistema.getPessoasGeriveis());
     if (utilizador == null)
       return;
 
     Colonia novaColonia = null;
     if (utilizador instanceof Habitante && confirmar("Alterar a colónia do habitante?"))
     {
-      List<Colonia> coloniasDisponiveis = new ArrayList<>(listaColonias.getColonias());
+      List<Colonia> coloniasDisponiveis = new ArrayList<>(sistema.getColonias());
       coloniasDisponiveis.remove(((Habitante) utilizador).getColonia());
       novaColonia = escolherColonia("Selecione a nova colónia:", coloniasDisponiveis);
       if (novaColonia == null)
@@ -283,54 +315,44 @@ public class MenuAdministrador extends MenuBase
     String nome = consola.lerString("Novo nome (Enter para manter):");
     String email = consola.lerString("Novo email (Enter para manter):");
     String password = consola.lerString("Nova palavra-passe (Enter para manter):");
-    String campoEspecifico = "";
-    if (utilizador instanceof Cientista)
-      campoEspecifico = consola.lerString("Nova área científica (Enter para manter):");
-    else if (utilizador instanceof Engenheiro)
-      campoEspecifico = consola.lerString("Nova especialidade técnica (Enter para manter):");
+    String campoEspecifico = lerNovaEspecializacao(utilizador);
 
-    Colonia coloniaSelecionada = novaColonia;
-    String valorEspecifico = campoEspecifico;
     try
     {
-      if (coloniaSelecionada != null)
-      {
-        Habitante habitante = (Habitante) utilizador;
-        if (habitante.getColonia() == null)
-          administrador.adicionarHabitanteColonia(coloniaSelecionada, habitante);
-        else
-          administrador.moverHabitanteColonia(habitante, coloniaSelecionada);
-      }
-
+      if (novaColonia != null)
+        sistema.moverHabitante((Habitante) utilizador, novaColonia);
       if (!email.isBlank())
-        listaUtilizadores.alterarEmail(utilizador, email);
+        sistema.alterarEmail(utilizador, email);
       if (!nome.isBlank())
         utilizador.setNome(nome);
       if (!password.isBlank())
         utilizador.setPassword(password);
-      if (utilizador instanceof Cientista && !valorEspecifico.isBlank())
-        ((Cientista) utilizador).setAreaCientifica(valorEspecifico);
-      else if (utilizador instanceof Engenheiro && !valorEspecifico.isBlank())
-        ((Engenheiro) utilizador).setEspecialidadeTecnica(valorEspecifico);
-    } catch (IllegalArgumentException | IllegalStateException erro)
+      if (utilizador instanceof IEspecializado && !campoEspecifico.isBlank())
+        ((IEspecializado) utilizador).setEspecializacao(campoEspecifico);
+
+      boolean alterou = novaColonia != null || !email.isBlank() || !nome.isBlank() || !password.isBlank()
+          || !campoEspecifico.isBlank();
+      consola.escrever(alterou ? "Dados atualizados: " + rotuloUtilizador(utilizador) : "Nenhuma alteração feita.");
+    } catch (SistemaException erro)
     {
       consola.escreverErro(erro.getMessage());
     }
   }
 
-  private void removerPessoa(Administrador administrador)
+  private void removerPessoa()
   {
-    Utilizador utilizador = escolherUtilizador("Selecione a pessoa:", obterPessoasGeriveis());
+    Utilizador utilizador = escolherUtilizador("Selecione a pessoa:", sistema.getPessoasGeriveis());
     if (utilizador == null || !confirmar("Remover " + utilizador.getNome() + "?"))
       return;
 
     try
     {
       if (utilizador instanceof GestorColonia)
-        administrador.removerGestor((GestorColonia) utilizador);
+        sistema.removerGestor((GestorColonia) utilizador);
       else if (utilizador instanceof Habitante)
-        administrador.removerHabitante((Habitante) utilizador);
-    } catch (IllegalArgumentException | IllegalStateException erro)
+        sistema.removerHabitante((Habitante) utilizador);
+      consola.escrever("Removido: " + utilizador.getNome());
+    } catch (SistemaException erro)
     {
       consola.escreverErro(erro.getMessage());
     }

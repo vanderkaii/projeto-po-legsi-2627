@@ -1,38 +1,48 @@
 package frontend;
 
 import backend.Colonia;
-import backend.GestorColonia;
+import backend.Descoberta;
+import backend.IEspecializado;
 import backend.Habitante;
-import backend.ListaColonias;
-import backend.ListaDescobertas;
-import backend.ListaMissoes;
-import backend.ListaUtilizadores;
 import backend.Missao;
+import backend.Persistencia;
+import backend.Sistema;
 import backend.Utilizador;
-import java.util.ArrayList;
+import java.io.IOException;
 import java.util.List;
 
 abstract class MenuBase
 {
   protected final Consola consola;
-  protected final ListaColonias listaColonias;
-  protected final ListaMissoes listaMissoes;
-  protected final ListaDescobertas listaDescobertas;
-  protected final ListaUtilizadores listaUtilizadores;
+  protected final Sistema sistema;
+  protected final Persistencia persistencia;
 
-  protected MenuBase(Consola consola, ListaColonias listaColonias, ListaMissoes listaMissoes,
-      ListaDescobertas listaDescobertas, ListaUtilizadores listaUtilizadores)
+  protected MenuBase(Consola consola, Sistema sistema, Persistencia persistencia)
   {
-    if (consola == null || listaColonias == null || listaMissoes == null || listaDescobertas == null
-        || listaUtilizadores == null)
+    if (consola == null || sistema == null || persistencia == null)
       throw new IllegalArgumentException("Os serviços da aplicação são inválidos.");
 
     this.consola = consola;
-    this.listaColonias = listaColonias;
-    this.listaMissoes = listaMissoes;
-    this.listaDescobertas = listaDescobertas;
-    this.listaUtilizadores = listaUtilizadores;
+    this.sistema = sistema;
+    this.persistencia = persistencia;
   }
+
+  /**
+   * Grava o estado atual. Os menus chamam-no depois de cada opção, para que uma
+   * interrupção do programa (janela fechada, falha de energia) perca no máximo a última ação.
+   */
+  protected void gravar()
+  {
+    try
+    {
+      persistencia.guardar(sistema);
+    } catch (IOException erro)
+    {
+      consola.escreverErro("Não foi possível gravar os dados em " + persistencia.getCaminho() + ": "
+          + erro.getMessage());
+    }
+  }
+
   protected void listarMissoes(List<Missao> missoes)
   {
     if (missoes.isEmpty())
@@ -45,70 +55,51 @@ abstract class MenuBase
       consola.escrever(rotuloMissao(missao));
   }
 
-  protected List<Missao> obterMissoesDoGestor(GestorColonia gestor)
+  /** Mostra todos os dados de uma missão, incluindo quem está na equipa e as descobertas. */
+  protected void mostrarDetalhesMissao(Missao missao)
   {
-    List<Missao> missoes = new ArrayList<>();
-    for (Missao missao : listaMissoes.getMissoes())
-    {
-      if (missao.getGestor() == gestor)
-        missoes.add(missao);
-    }
-    return missoes;
-  }
+    consola.escrever("ID: " + missao.getId());
+    consola.escrever("Designação: " + missao.getDesignacao());
+    consola.escrever("Objetivo: " + missao.getObjetivo());
+    consola.escrever("Colónia: " + missao.getColonia().getNome());
+    consola.escrever("Gestor: " + missao.getGestor().getNome());
+    consola.escrever("Estado: " + missao.getEstado());
 
-  protected List<Habitante> participantesValidos(Missao missao)
-  {
-    List<Habitante> participantes = new ArrayList<>();
+    consola.escrever("");
+    consola.escrever("Equipa (" + missao.getEquipaParticipante().size() + "):");
+    if (missao.getEquipaParticipante().isEmpty())
+      consola.escrever("  Sem participantes.");
     for (Habitante habitante : missao.getEquipaParticipante())
     {
-      if (habitante != null)
-        participantes.add(habitante);
+      // Numa missão concluída podem aparecer habitantes que entretanto foram removidos do sistema.
+      String removido = sistema.getHabitantes().contains(habitante) ? "" : " (removido do sistema)";
+      consola.escrever("  " + rotuloHabitante(habitante) + removido);
     }
-    return participantes;
+
+    consola.escrever("");
+    consola.escrever("Descobertas (" + missao.getDescobertas().size() + "):");
+    if (missao.getDescobertas().isEmpty())
+      consola.escrever("  Sem descobertas.");
+    for (Descoberta descoberta : missao.getDescobertas())
+      consola.escrever("  " + rotuloDescoberta(descoberta));
   }
 
-  protected List<Habitante> obterHabitantes()
+  protected void listarDescobertas(List<Descoberta> descobertas, String mensagemVazia)
   {
-    List<Habitante> habitantes = new ArrayList<>();
-    for (Utilizador utilizador : listaUtilizadores.getUtilizadores())
+    if (descobertas.isEmpty())
     {
-      if (utilizador instanceof Habitante)
-        habitantes.add((Habitante) utilizador);
+      consola.escrever(mensagemVazia);
+      return;
     }
-    return habitantes;
-  }
 
-  protected List<GestorColonia> obterGestores()
-  {
-    List<GestorColonia> gestores = new ArrayList<>();
-    for (Utilizador utilizador : listaUtilizadores.getUtilizadores())
-    {
-      if (utilizador instanceof GestorColonia)
-        gestores.add((GestorColonia) utilizador);
-    }
-    return gestores;
-  }
-
-  protected List<Utilizador> obterPessoasGeriveis()
-  {
-    List<Utilizador> pessoas = new ArrayList<>();
-    for (Utilizador utilizador : listaUtilizadores.getUtilizadores())
-    {
-      if (utilizador instanceof Habitante || utilizador instanceof GestorColonia)
-        pessoas.add(utilizador);
-    }
-    return pessoas;
+    for (Descoberta descoberta : descobertas)
+      consola.escrever(rotuloDescoberta(descoberta));
   }
 
   protected String rotuloUtilizador(Utilizador utilizador)
   {
-    String id = utilizador instanceof Habitante
-        ? ((Habitante) utilizador).getId()
-        : ((GestorColonia) utilizador).getId();
-    String tipo = utilizador instanceof Habitante
-        ? ((Habitante) utilizador).getProfissao()
-        : "Gestor";
-    return id + " | " + utilizador.getNome() + " | " + utilizador.getEmail() + " | " + tipo;
+    return utilizador.getId() + " | " + utilizador.getNome() + " | " + utilizador.getEmail() + " | "
+        + utilizador.getTipo();
   }
 
   protected String rotuloHabitante(Habitante habitante)
@@ -123,9 +114,14 @@ abstract class MenuBase
 
   protected String rotuloMissao(Missao missao)
   {
-    String colonia = missao.getColonia() == null ? "sem colónia" : missao.getColonia().getNome();
-    return missao.getId() + " | " + missao.getDesignacao() + " | " + colonia + " | "
-        + missao.getEstado() + " | participantes: " + participantesValidos(missao).size();
+    return missao.getId() + " | " + missao.getDesignacao() + " | " + missao.getColonia().getNome() + " | "
+        + missao.getEstado() + " | participantes: " + missao.getEquipaParticipante().size();
+  }
+
+  protected String rotuloDescoberta(Descoberta descoberta)
+  {
+    return descoberta.getId() + " | " + descoberta.getTipo() + " | " + descoberta.getData() + " | "
+        + descoberta.getHabitanteResponsavel().getNome() + " | " + descoberta.getDescricao();
   }
 
   protected Colonia escolherColonia(String mensagem, List<Colonia> opcoes)
@@ -135,9 +131,7 @@ abstract class MenuBase
       descricoes[i] = rotuloColonia(opcoes.get(i));
 
     int indice = escolherIndice(mensagem, descricoes);
-    if (indice < 0)
-      return null;
-    return opcoes.get(indice);
+    return indice < 0 ? null : opcoes.get(indice);
   }
 
   protected Utilizador escolherUtilizador(String mensagem, List<Utilizador> opcoes)
@@ -147,9 +141,7 @@ abstract class MenuBase
       descricoes[i] = rotuloUtilizador(opcoes.get(i));
 
     int indice = escolherIndice(mensagem, descricoes);
-    if (indice < 0)
-      return null;
-    return opcoes.get(indice);
+    return indice < 0 ? null : opcoes.get(indice);
   }
 
   protected Habitante escolherHabitante(String mensagem, List<Habitante> opcoes)
@@ -159,9 +151,7 @@ abstract class MenuBase
       descricoes[i] = rotuloHabitante(opcoes.get(i));
 
     int indice = escolherIndice(mensagem, descricoes);
-    if (indice < 0)
-      return null;
-    return opcoes.get(indice);
+    return indice < 0 ? null : opcoes.get(indice);
   }
 
   protected Missao escolherMissao(String mensagem, List<Missao> opcoes)
@@ -171,9 +161,7 @@ abstract class MenuBase
       descricoes[i] = rotuloMissao(opcoes.get(i));
 
     int indice = escolherIndice(mensagem, descricoes);
-    if (indice < 0)
-      return null;
-    return opcoes.get(indice);
+    return indice < 0 ? null : opcoes.get(indice);
   }
 
   protected int escolherIndice(String mensagem, String[] opcoes)
@@ -186,6 +174,19 @@ abstract class MenuBase
 
     consola.escrever(mensagem);
     return consola.lerInteiro(opcoes) - 1;
+  }
+
+  /**
+   * Para habitantes com especialização (Cientista, Engenheiro), pede o novo valor do campo.
+   * Devolve "" se o utilizador não tiver especialização ou carregar só em Enter.
+   */
+  protected String lerNovaEspecializacao(Utilizador utilizador)
+  {
+    if (!(utilizador instanceof IEspecializado))
+      return "";
+
+    String campo = ((IEspecializado) utilizador).getNomeEspecializacao().toLowerCase();
+    return consola.lerString("Nova " + campo + " (Enter para manter):");
   }
 
   protected boolean confirmar(String mensagem)

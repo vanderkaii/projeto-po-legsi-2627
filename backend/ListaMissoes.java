@@ -1,9 +1,12 @@
 package backend;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 
-public class ListaMissoes
+public class ListaMissoes implements Serializable
 {
+  private static final long serialVersionUID = 1L;
+
   private final ArrayList<Missao> missoes;
 
   public ListaMissoes()
@@ -21,18 +24,24 @@ public class ListaMissoes
     if (missao == null)
       throw new IllegalArgumentException("Missão inválida.");
 
-    if (missoes.contains(missao))
+    if (this.missoes.contains(missao))
       throw new IllegalArgumentException("Esta missão já está registada na lista.");
 
-    missoes.add(missao);
+    this.missoes.add(missao);
   }
 
   public void removerMissao(Missao missao)
   {
-    if (missao == null || !missoes.contains(missao))
+    if (missao == null || !this.missoes.contains(missao))
       throw new IllegalArgumentException("Esta missão não está registada na lista.");
 
-    missoes.remove(missao);
+    this.missoes.remove(missao);
+  }
+
+  private static boolean estaAtiva(Missao missao)
+  {
+    return missao.getEstado() == Missao.EstadoMissao.Planeada
+        || missao.getEstado() == Missao.EstadoMissao.EmCurso;
   }
 
   public boolean temMissaoPlaneadaOuEmCurso(Habitante habitante)
@@ -40,14 +49,10 @@ public class ListaMissoes
     if (habitante == null)
       throw new IllegalArgumentException("Habitante inválido.");
 
-    for (Missao missao : missoes)
+    for (Missao missao : this.missoes)
     {
-      if (missao.getEquipaParticipante().contains(habitante)
-          && (missao.getEstado() == Missao.EstadoMissao.Planeada
-              || missao.getEstado() == Missao.EstadoMissao.EmCurso))
-      {
+      if (missao.getEquipaParticipante().contains(habitante) && estaAtiva(missao))
         return true;
-      }
     }
 
     return false;
@@ -58,82 +63,12 @@ public class ListaMissoes
     if (gestor == null)
       throw new IllegalArgumentException("Gestor inválido.");
 
-    for (Missao missao : missoes)
+    for (Missao missao : this.missoes)
     {
-      if (missao.getGestor() == gestor
-          && (missao.getEstado() == Missao.EstadoMissao.Planeada
-              || missao.getEstado() == Missao.EstadoMissao.EmCurso))
-      {
+      if (missao.getGestor() == gestor && estaAtiva(missao))
         return true;
-      }
     }
 
     return false;
   }
-
-  public void removerReferenciasHabitante(Habitante habitante)
-  {
-    if (habitante == null)
-      throw new IllegalArgumentException("Habitante inválido.");
-
-    if (temMissaoPlaneadaOuEmCurso(habitante))
-      throw new IllegalStateException("O habitante participa numa missão planeada ou em curso.");
-
-    for (Missao missao : missoes)
-    {
-      if (missao.getEstado() == Missao.EstadoMissao.Concluida)
-        missao.removerReferenciasHabitante(habitante);
-    }
-  }
-
-  public void removerReferenciasGestor(GestorColonia gestor)
-  {
-    if (gestor == null)
-      throw new IllegalArgumentException("Gestor inválido.");
-
-    if (temMissaoPlaneadaOuEmCurso(gestor))
-      throw new IllegalStateException("O gestor está associado a uma missão planeada ou em curso.");
-
-    for (Missao missao : missoes)
-    {
-      if (missao.getGestor() == gestor)
-        missao.removerReferenciaGestor(gestor);
-    }
-  }
-
-  public void verMissoes()
-  {
-    for (Missao missao : missoes)
-    {
-      System.out.println(missao);
-    }
-  }
-
-  public void verMissoesPlaneadas()
-  {
-    for (Missao missao : missoes)
-    {
-      if (missao.getEstado() == Missao.EstadoMissao.Planeada)
-        System.out.println(missao);
-    }
-  }
-
-  public void verMissoesEmCurso()
-  {
-    for (Missao missao : missoes)
-    {
-      if (missao.getEstado() == Missao.EstadoMissao.EmCurso)
-        System.out.println(missao);
-    }
-  }
-
-  public void verMissoesConcluidas()
-  {
-    for (Missao missao : missoes)
-    {
-      if (missao.getEstado() == Missao.EstadoMissao.Concluida)
-        System.out.println(missao);
-    }
-  }
-
 }

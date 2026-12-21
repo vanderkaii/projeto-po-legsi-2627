@@ -1,25 +1,29 @@
 package backend;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 
-public class Colonia
+public class Colonia implements Serializable
 {
-  private String id;
+  private static final long serialVersionUID = 1L;
+
+  private final String id;
   private String nome;
   private String planeta;
   private final ArrayList<Habitante> habitantes;
 
-  private static int contadorId = 1;
-
-  public Colonia(String nome, String planeta, ListaColonias listaColonias)
+  Colonia(String id, String nome, String planeta, ListaColonias listaColonias)
   {
+    if (id == null || id.isBlank())
+      throw new IllegalArgumentException("ID inválido.");
+
     if (listaColonias == null)
       throw new IllegalArgumentException("Lista de colónias inválida.");
 
+    this.id = id;
     setNome(nome);
     setPlaneta(planeta);
     this.habitantes = new ArrayList<>();
-    this.id = "C" + contadorId++;
     listaColonias.adicionarColonia(this);
   }
 
@@ -36,9 +40,7 @@ public class Colonia
   public void setNome(String nome)
   {
     if (nome == null || nome.isBlank())
-    {
-      throw new IllegalArgumentException("O nome da colónia não pode estar vazio");
-    }
+      throw new DadosInvalidosException("O nome da colónia não pode estar vazio.");
 
     this.nome = nome;
   }
@@ -51,52 +53,35 @@ public class Colonia
   public void setPlaneta(String planeta)
   {
     if (planeta == null || planeta.isBlank())
-    {
-      throw new IllegalArgumentException("O planeta não pode estar vazio");
-    }
+      throw new DadosInvalidosException("O planeta não pode estar vazio.");
+
     this.planeta = planeta;
   }
-  
+
   public ArrayList<Habitante> getHabitantes()
   {
     return this.habitantes;
   }
-  
-  public void verHabitantes()
-  {
-    for (Habitante habitante : habitantes)
-    {
-      System.out.println(habitante);
-    }
-  }
 
-  public void adicionarHabitante(Habitante habitante)
+  void adicionarHabitante(Habitante habitante)
   {
     if (habitante == null)
       throw new IllegalArgumentException("Habitante inválido.");
 
     if (this.habitantes.contains(habitante))
-      throw new IllegalArgumentException("Este habitante já pertence à colónia.");
-    
+      throw new OperacaoNaoPermitidaException("Este habitante já pertence à colónia.");
+
     if (habitante.getColonia() != null)
-      throw new IllegalArgumentException("Este habitante já pertence a uma colónia.");
-    
+      throw new OperacaoNaoPermitidaException("Este habitante já pertence a uma colónia.");
+
     this.habitantes.add(habitante);
     habitante.setColonia(this);
   }
 
-  public void removerHabitante(Habitante habitante, ListaMissoes listaMissoes)
+  void removerHabitante(Habitante habitante)
   {
     if (habitante == null || !this.habitantes.contains(habitante))
-    {
-      throw new IllegalArgumentException("O habitante não existe nesta colónia");
-    }
-
-    if (listaMissoes == null)
-      throw new IllegalArgumentException("Lista de missões inválida.");
-
-    if (listaMissoes.temMissaoPlaneadaOuEmCurso(habitante))
-      throw new IllegalStateException("Não é possível remover um habitante que participa numa missão planeada ou em curso.");
+      throw new OperacaoNaoPermitidaException("O habitante não existe nesta colónia.");
 
     this.habitantes.remove(habitante);
     habitante.setColonia(null);
@@ -104,9 +89,8 @@ public class Colonia
 
   public boolean procurarHabitante(Habitante habitante)
   {
-    return habitantes.contains(habitante);
+    return this.habitantes.contains(habitante);
   }
-
 
   @Override
   public String toString()

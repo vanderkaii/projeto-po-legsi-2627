@@ -1,39 +1,44 @@
 package backend;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 
-public class Missao
+public class Missao implements Serializable
 {
-  private String id;
+  private static final long serialVersionUID = 1L;
+
+  private final String id;
   private String designacao;
   private String objetivo;
-  private ArrayList<Habitante> equipaParticipante;
+  private final ArrayList<Habitante> equipaParticipante;
   private GestorColonia gestor;
   private Colonia colonia;
-  private EstadoMissao estado; // Planeada, EmCurso ou Concluida
-  private ArrayList<Descoberta> descoberta;
-
-  private static int contadorIdMissao = 1;
+  private EstadoMissao estado;
+  private final ArrayList<Descoberta> descobertas;
 
   public enum EstadoMissao
   {
     Planeada, EmCurso, Concluida,
   }
 
-  public Missao(String designacao, String objetivo, GestorColonia gestor, Colonia colonia, ListaMissoes listaMissoes)
+  Missao(String id, String designacao, String objetivo, GestorColonia gestor, Colonia colonia,
+      ListaMissoes listaMissoes)
   {
+    if (id == null || id.isBlank())
+      throw new IllegalArgumentException("ID inválido.");
+
     if (listaMissoes == null)
       throw new IllegalArgumentException("Lista de missões inválida.");
 
+    this.id = id;
+    this.equipaParticipante = new ArrayList<>();
+    this.descobertas = new ArrayList<>();
     setDesignacao(designacao);
     setObjetivo(objetivo);
     setColonia(colonia);
-    this.equipaParticipante = new ArrayList<>();
-    this.descoberta = new ArrayList<>();
     setGestor(gestor);
     this.estado = EstadoMissao.Planeada;
 
-    this.id = "M" + contadorIdMissao++;
     listaMissoes.adicionarMissao(this);
   }
 
@@ -42,9 +47,40 @@ public class Missao
     return this.id;
   }
 
+  public String getDesignacao()
+  {
+    return this.designacao;
+  }
+
+  private void verificarNaoConcluida()
+  {
+    if (this.estado == EstadoMissao.Concluida)
+      throw new OperacaoNaoPermitidaException("Não é possível editar uma missão concluída.");
+  }
+
+  void setDesignacao(String designacao)
+  {
+    verificarNaoConcluida();
+
+    if (designacao == null || designacao.isBlank())
+      throw new DadosInvalidosException("A designação da missão não pode estar vazia.");
+
+    this.designacao = designacao;
+  }
+
   public String getObjetivo()
   {
     return this.objetivo;
+  }
+
+  void setObjetivo(String objetivo)
+  {
+    verificarNaoConcluida();
+
+    if (objetivo == null || objetivo.isBlank())
+      throw new DadosInvalidosException("O objetivo da missão não pode estar vazio.");
+
+    this.objetivo = objetivo;
   }
 
   public EstadoMissao getEstado()
@@ -55,27 +91,11 @@ public class Missao
   public ArrayList<Habitante> getEquipaParticipante()
   {
     return this.equipaParticipante;
-  } 
-
-  public void setObjetivo(String objetivo)
-  {
-    if (objetivo == null || objetivo.isBlank())
-      throw new IllegalArgumentException("O objetivo da missão não pode estar vazio.");
-
-    this.objetivo = objetivo;
   }
 
-  public String getDesignacao()
+  public ArrayList<Descoberta> getDescobertas()
   {
-    return this.designacao;
-  }
-
-  public void setDesignacao(String designacao)
-  {
-    if (designacao == null || designacao.isBlank())
-      throw new IllegalArgumentException("A designação da missão não pode estar vazia.");
-
-    this.designacao = designacao;
+    return this.descobertas;
   }
 
   public Colonia getColonia()
@@ -83,13 +103,17 @@ public class Missao
     return this.colonia;
   }
 
-  public void setColonia(Colonia colonia)
+  void setColonia(Colonia colonia)
   {
     if (colonia == null)
       throw new IllegalArgumentException("Colónia inválida.");
 
+    // this.colonia só é null durante o construtor; depois disso, mudar de colónia só em missões planeadas.
+    if (this.colonia != null)
+      verificarPodeMudarColonia();
+
     if (this.colonia != null && this.colonia != colonia && !this.equipaParticipante.isEmpty())
-      throw new IllegalStateException("Remova os participantes antes de mudar a colónia.");
+      throw new OperacaoNaoPermitidaException("Remova os participantes antes de mudar a colónia.");
 
     this.colonia = colonia;
   }
@@ -99,7 +123,7 @@ public class Missao
     return this.gestor;
   }
 
-  public void setGestor(GestorColonia gestor)
+  private void setGestor(GestorColonia gestor)
   {
     if (gestor == null)
       throw new IllegalArgumentException("Gestor inválido.");
@@ -107,146 +131,96 @@ public class Missao
     this.gestor = gestor;
   }
 
-  public void verParticipantes()
+  // Também usado pelo GestorColonia, para dar este erro antes de esvaziar a equipa.
+  void verificarPodeMudarColonia()
   {
-    System.out.println("Equipa participante:");
-    
-    if (this.equipaParticipante.isEmpty())
-    {
-      System.out.println("Vazia.");
-      return;
-    }
-
-    for (Habitante habitante : equipaParticipante)
-    {
-      System.out.println(habitante == null ? "Habitante removido." : habitante);
-    }
+    if (this.estado != EstadoMissao.Planeada)
+      throw new OperacaoNaoPermitidaException("Só é possível alterar a colónia de uma missão planeada.");
   }
 
-  public void adicionarParticipante(Habitante habitante)
+  private void verificarEquipaEditavel()
+  {
+    if (this.estado != EstadoMissao.Planeada)
+      throw new OperacaoNaoPermitidaException("Não é possível alterar a equipa de uma missão em curso ou concluída.");
+  }
+
+  void adicionarParticipante(Habitante habitante)
   {
     if (habitante == null)
       throw new IllegalArgumentException("Habitante inválido.");
 
     if (!this.colonia.procurarHabitante(habitante))
-      throw new IllegalArgumentException("O habitante não pertence a esta colonia.");
+      throw new OperacaoNaoPermitidaException("O habitante não pertence a esta colónia.");
 
-    if (estado != EstadoMissao.Planeada)
-      throw new IllegalStateException("Não é possivel alterar a equipa de uma missão em curso ou concluida.");
+    verificarEquipaEditavel();
 
-    if (equipaParticipante.contains(habitante))
-      throw new IllegalArgumentException("O habitante já participa nesta missão.");
+    if (this.equipaParticipante.contains(habitante))
+      throw new OperacaoNaoPermitidaException("O habitante já participa nesta missão.");
 
-    equipaParticipante.add(habitante);
+    this.equipaParticipante.add(habitante);
   }
 
-  public void removerParticipante(Habitante habitante)
+  void removerParticipante(Habitante habitante)
   {
-    if (estado != EstadoMissao.Planeada)
-    {
-      throw new IllegalStateException("Não é possível alterar a equipa de uma missão em curso ou concluída.");
-    }
+    verificarEquipaEditavel();
 
-    if (habitante == null || !equipaParticipante.contains(habitante))
-    {
-      throw new IllegalArgumentException("O habitante não participa nesta missão.");
-    }
+    if (habitante == null || !this.equipaParticipante.contains(habitante))
+      throw new OperacaoNaoPermitidaException("O habitante não participa nesta missão.");
 
-    equipaParticipante.remove(habitante);
+    this.equipaParticipante.remove(habitante);
   }
 
-  public void removerTodosParticipantes()
+  void removerTodosParticipantes()
   {
-    if (estado != EstadoMissao.Planeada)
-      throw new IllegalStateException("Não é possível alterar a equipa de uma missão em curso ou concluída.");
-
-    equipaParticipante.clear();
+    verificarEquipaEditavel();
+    this.equipaParticipante.clear();
   }
 
-  public void iniciarMissao()
+  void iniciarMissao()
   {
-    if (this.equipaParticipante.isEmpty())
-      throw new IllegalArgumentException("A equipa desta missão está vazia.");
-
     if (this.estado == EstadoMissao.EmCurso)
-      throw new IllegalArgumentException("Esta missão já está em curso.");
+      throw new OperacaoNaoPermitidaException("Esta missão já está em curso.");
 
     if (this.estado == EstadoMissao.Concluida)
-      throw new IllegalArgumentException("Esta missão já foi concluida.");
+      throw new OperacaoNaoPermitidaException("Esta missão já foi concluída.");
+
+    if (this.equipaParticipante.isEmpty())
+      throw new OperacaoNaoPermitidaException("A equipa desta missão está vazia.");
 
     this.estado = EstadoMissao.EmCurso;
   }
 
-  public void concluirMissao()
+  void concluirMissao()
   {
     if (this.estado != EstadoMissao.EmCurso)
-      throw new IllegalStateException("Só é possível concluir uma missão em curso.");
+      throw new OperacaoNaoPermitidaException("Só é possível concluir uma missão em curso.");
 
     this.estado = EstadoMissao.Concluida;
   }
 
-  public void adicionarDescoberta(Descoberta descoberta)
+  void adicionarDescoberta(Descoberta descoberta)
   {
     if (descoberta == null)
-    {
       throw new IllegalArgumentException("Descoberta inválida.");
-    }
 
     if (descoberta.getMissaoAssociada() != this)
       throw new IllegalArgumentException("A descoberta não pertence a esta missão.");
 
-    Habitante responsavel = descoberta.getHabitanteResponsavel();
-    if (responsavel == null)
-      throw new IllegalArgumentException("A descoberta não tem um habitante responsável.");
+    if (this.estado != EstadoMissao.EmCurso)
+      throw new OperacaoNaoPermitidaException("Só é possível registar descobertas de missões em curso.");
 
-    if (!this.equipaParticipante.contains(responsavel))
-      throw new IllegalArgumentException("O habitante responsável não participa nesta missão.");
+    if (!this.equipaParticipante.contains(descoberta.getHabitanteResponsavel()))
+      throw new OperacaoNaoPermitidaException("O habitante responsável não participa nesta missão.");
 
-    if (estado != EstadoMissao.EmCurso)
-    {
-      throw new IllegalStateException("Só é possível registar descobertas de missões em curso.");
-    }
+    if (this.descobertas.contains(descoberta))
+      throw new OperacaoNaoPermitidaException("Esta descoberta já está registada.");
 
-    if (!this.descoberta.contains(descoberta))
-    {
-      this.descoberta.add(descoberta);
-    }
+    this.descobertas.add(descoberta);
   }
 
   public boolean procurarHabitanteNaMissao(Habitante habitante)
   {
     return habitante != null && this.equipaParticipante.contains(habitante);
-  }
-
-  void removerReferenciasHabitante(Habitante habitante)
-  {
-    if (habitante == null)
-      throw new IllegalArgumentException("Habitante inválido.");
-
-    if (this.estado != EstadoMissao.Concluida)
-      throw new IllegalStateException("Só é possível remover referências de missões concluídas.");
-
-    for (int i = 0; i < this.equipaParticipante.size(); i++)
-    {
-      if (this.equipaParticipante.get(i) == habitante)
-        this.equipaParticipante.set(i, null);
-    }
-
-    for (Descoberta descoberta : this.descoberta)
-    {
-      descoberta.removerHabitanteResponsavel(habitante);
-    }
-  }
-
-  void removerReferenciaGestor(GestorColonia gestor)
-  {
-    if (gestor == null || this.gestor != gestor)
-      throw new IllegalArgumentException("O gestor não está associado a esta missão.");
-
-    if (this.estado != EstadoMissao.Concluida)
-      throw new IllegalStateException("Só é possível remover o gestor de missões concluídas.");
-
-    this.gestor = null;
   }
 
   @Override
@@ -255,6 +229,6 @@ public class Missao
     return "Missao{id='" + this.id + "', designacao='" + this.designacao
         + "', objetivo='" + this.objetivo + "', estado=" + this.estado
         + ", participantes=" + this.equipaParticipante.size()
-        + ", descobertas=" + this.descoberta.size() + "}";
+        + ", descobertas=" + this.descobertas.size() + "}";
   }
 }

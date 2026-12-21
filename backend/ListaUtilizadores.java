@@ -1,9 +1,12 @@
 package backend;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 
-public class ListaUtilizadores
+public class ListaUtilizadores implements Serializable
 {
+  private static final long serialVersionUID = 1L;
+
   private final ArrayList<Utilizador> utilizadores = new ArrayList<>();
 
   public ArrayList<Utilizador> getUtilizadores()
@@ -11,27 +14,17 @@ public class ListaUtilizadores
     return this.utilizadores;
   }
 
-  public void verHabitantesSemColonia()
-  {
-    for (Utilizador utilizador : this.utilizadores)
-    {
-      if (utilizador instanceof Habitante)
-      {
-        Habitante habitante = (Habitante) utilizador;
-        if (habitante.getColonia() == null)
-          System.out.println(habitante);
-      }
-    }
-  }
-
+  // O email não distingue maiúsculas de minúsculas e ignora espaços no início e no fim,
+  // tal como Utilizador.setEmail (assim " ana@c.pt" encontra "ana@c.pt", também no login).
   public Utilizador procurarUtilizadorPorEmail(String email)
   {
     if (email == null || email.isBlank())
       return null;
 
+    String emailProcurado = email.trim();
     for (Utilizador utilizador : this.utilizadores)
     {
-      if (utilizador.getEmail().equals(email))
+      if (utilizador.getEmail().equalsIgnoreCase(emailProcurado))
         return utilizador;
     }
 
@@ -47,7 +40,7 @@ public class ListaUtilizadores
       throw new IllegalArgumentException("Este utilizador já está registado.");
 
     if (procurarUtilizadorPorEmail(utilizador.getEmail()) != null)
-      throw new IllegalArgumentException("Esse email já está registado.");
+      throw new EmailJaRegistadoException();
 
     this.utilizadores.add(utilizador);
   }
@@ -67,7 +60,7 @@ public class ListaUtilizadores
 
     Utilizador utilizadorComEmail = procurarUtilizadorPorEmail(novoEmail);
     if (utilizadorComEmail != null && utilizadorComEmail != utilizador)
-      throw new IllegalArgumentException("Esse email já está registado.");
+      throw new EmailJaRegistadoException();
 
     utilizador.setEmail(novoEmail);
   }
@@ -75,13 +68,11 @@ public class ListaUtilizadores
   public Utilizador autenticar(String email, String password)
   {
     if (email == null || email.isBlank() || password == null || password.isBlank())
-      throw new IllegalArgumentException("Email ou password invalidos");
+      throw new DadosInvalidosException("Email ou password inválidos.");
 
-    for (Utilizador utilizador : utilizadores)
-    {
-      if (utilizador.getEmail().equals(email) && utilizador.getPassword().equals(password))
-        return utilizador;
-    }
+    Utilizador utilizador = procurarUtilizadorPorEmail(email);
+    if (utilizador != null && utilizador.getPassword().equals(password))
+      return utilizador;
 
     return null;
   }
