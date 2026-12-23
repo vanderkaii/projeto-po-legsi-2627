@@ -25,7 +25,7 @@ public class MenuGestor extends MenuBase
       consola.limparEcra();
       consola.escreverTitulo("Gestor: " + gestor.getNome());
       int opcao = consola.lerInteiro(
-          new String[] { "Visão geral", "Missões", "Habitantes", "Descobertas", "Terminar sessão" });
+          new String[] { "Visão geral", "Missões", "Habitantes", "Descobertas", "Os meus dados", "Terminar sessão" });
 
       // Depois de uma ação espera-se por Enter, para dar tempo de ler o resultado.
       // Ao voltar de um submenu não é preciso, porque não há nada novo no ecrã.
@@ -48,6 +48,9 @@ public class MenuGestor extends MenuBase
             listarDescobertas(sistema.getDescobertasDoGestor(gestor), "Ainda não existem descobertas nas tuas missões.");
             break;
           case 5:
+            editarDadosPessoais(gestor);
+            break;
+          case 6:
             return;
           default:
             throw new IllegalStateException("Opção de gestor inesperada.");

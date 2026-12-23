@@ -7,6 +7,7 @@ import backend.Habitante;
 import backend.Missao;
 import backend.Persistencia;
 import backend.Sistema;
+import backend.SistemaException;
 import backend.Utilizador;
 import java.io.IOException;
 import java.util.List;
@@ -187,6 +188,41 @@ abstract class MenuBase
 
     String campo = ((IEspecializado) utilizador).getNomeEspecializacao().toLowerCase();
     return consola.lerString("Nova " + campo + " (Enter para manter):");
+  }
+
+  /**
+   * "Os meus dados": o utilizador com sessão iniciada altera o próprio nome, email e palavra-passe
+   * (e a especialização, se for Cientista ou Engenheiro). Serve aos três menus.
+   */
+  protected void editarDadosPessoais(Utilizador utilizador)
+  {
+    consola.escrever("ID: " + utilizador.getId());
+    consola.escrever("Nome: " + utilizador.getNome());
+    consola.escrever("Email: " + utilizador.getEmail());
+    consola.escrever("Tipo: " + utilizador.getTipo());
+
+    String nome = consola.lerString("Novo nome (Enter para manter):");
+    String email = consola.lerString("Novo email (Enter para manter):");
+    String password = consola.lerString("Nova palavra-passe (Enter para manter):");
+    String campoEspecifico = lerNovaEspecializacao(utilizador);
+
+    try
+    {
+      if (!email.isBlank())
+        sistema.alterarEmail(utilizador, email);
+      if (!nome.isBlank())
+        utilizador.setNome(nome);
+      if (!password.isBlank())
+        utilizador.setPassword(password);
+      if (utilizador instanceof IEspecializado && !campoEspecifico.isBlank())
+        ((IEspecializado) utilizador).setEspecializacao(campoEspecifico);
+
+      boolean alterou = !email.isBlank() || !nome.isBlank() || !password.isBlank() || !campoEspecifico.isBlank();
+      consola.escrever(alterou ? "Dados atualizados." : "Nenhuma alteração feita.");
+    } catch (SistemaException erro)
+    {
+      consola.escreverErro(erro.getMessage());
+    }
   }
 
   protected boolean confirmar(String mensagem)

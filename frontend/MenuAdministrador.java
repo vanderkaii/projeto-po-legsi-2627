@@ -27,7 +27,8 @@ public class MenuAdministrador extends MenuBase
       consola.limparEcra();
       consola.escreverTitulo("Administrador: " + administrador.getNome());
       int opcao = consola.lerInteiro(
-          new String[] { "Visão geral", "Colónias", "Habitantes e gestores", "Missões", "Terminar sessão" });
+          new String[] { "Visão geral", "Colónias", "Habitantes e gestores", "Missões", "Os meus dados",
+              "Terminar sessão" });
 
       // Depois de uma ação espera-se por Enter, para dar tempo de ler o resultado.
       // Ao voltar de um submenu não é preciso, porque não há nada novo no ecrã.
@@ -51,6 +52,9 @@ public class MenuAdministrador extends MenuBase
             listarMissoes(sistema.getMissoes());
             break;
           case 5:
+            editarDadosPessoais(administrador);
+            break;
+          case 6:
             return;
           default:
             throw new IllegalStateException("Opção de administrador inesperada.");

@@ -90,35 +90,4 @@ public class MenuHabitante extends MenuBase
 
     listarMissoes(missoes);
   }
-
-  private void editarDadosPessoais(Habitante habitante)
-  {
-    consola.escrever("ID: " + habitante.getId());
-    consola.escrever("Nome: " + habitante.getNome());
-    consola.escrever("Email: " + habitante.getEmail());
-    consola.escrever("Tipo: " + habitante.getProfissao());
-
-    String nome = consola.lerString("Novo nome (Enter para manter):");
-    String email = consola.lerString("Novo email (Enter para manter):");
-    String password = consola.lerString("Nova palavra-passe (Enter para manter):");
-    String campoEspecifico = lerNovaEspecializacao(habitante);
-
-    try
-    {
-      if (!email.isBlank())
-        sistema.alterarEmail(habitante, email);
-      if (!nome.isBlank())
-        habitante.setNome(nome);
-      if (!password.isBlank())
-        habitante.setPassword(password);
-      if (habitante instanceof IEspecializado && !campoEspecifico.isBlank())
-        ((IEspecializado) habitante).setEspecializacao(campoEspecifico);
-
-      boolean alterou = !email.isBlank() || !nome.isBlank() || !password.isBlank() || !campoEspecifico.isBlank();
-      consola.escrever(alterou ? "Dados atualizados." : "Nenhuma alteração feita.");
-    } catch (SistemaException erro)
-    {
-      consola.escreverErro(erro.getMessage());
-    }
-  }
 }

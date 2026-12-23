@@ -315,6 +315,7 @@ package frontend {
     # escolherMissao(mensagem: String, opcoes: List<Missao>): Missao
     # escolherIndice(mensagem: String, opcoes: String[]): int
     # lerNovaEspecializacao(utilizador: Utilizador): String
+    # editarDadosPessoais(utilizador: Utilizador)
     # confirmar(mensagem: String): boolean
   }
 
@@ -359,7 +360,6 @@ package frontend {
     + iniciar(habitante: Habitante)
     - mostrarAreaPessoal(habitante: Habitante)
     - menuMissoesHabitante(habitante: Habitante)
-    - editarDadosPessoais(habitante: Habitante)
   }
 }
 
