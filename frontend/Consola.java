@@ -1,6 +1,5 @@
 package frontend;
 
-import java.io.Console;
 import java.io.IOException;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
@@ -30,12 +29,11 @@ public class Consola
   /**
    * Só limpa e pausa quando o programa corre num terminal a sério. Se o input ou o output
    * estiverem redirecionados (por exemplo, ao testar com um ficheiro de input), não há ecrã
-   * para limpar nem ninguém para carregar em Enter.
+   * para limpar nem ninguém para carregar em Enter. Nesse caso, System.console() devolve null.
    */
   private boolean emTerminal()
   {
-    Console console = System.console();
-    return console != null && console.isTerminal();
+    return System.console() != null;
   }
 
   public void limparEcra()
