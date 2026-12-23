@@ -1,7 +1,5 @@
 # Plano de tarefas — Projeto de Programação com Objetos 2026/2027
 
-Substituam “Membro 1”, “Membro 2” e “Membro 3” pelos nomes dos elementos do grupo. As tarefas estão organizadas para poderem avançar em paralelo depois de acordarem as interfaces entre classes.
-
 ## Margarida — Habitantes e colónias
 
 - [ ] Implementar `Habitante` como classe abstrata, com ID gerado automaticamente, nome, email institucional, profissão/tipo, .

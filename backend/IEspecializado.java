@@ -10,7 +10,7 @@ package backend;
  */
 public interface IEspecializado
 {
-  /** O nome do campo, para mostrar ao utilizador (ex.: "Área científica"). */
+  // O nome do campo, para mostrar ao utilizador (ex.: "Área científica").
   String getNomeEspecializacao();
 
   String getEspecializacao();

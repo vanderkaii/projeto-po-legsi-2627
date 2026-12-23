@@ -31,7 +31,6 @@ package backend {
     + getDescobertasDoGestor(gestor: GestorColonia): List<Descoberta>
     .. estatísticas ..
     + getNumeroMissoesRealizadas(habitante: Habitante): int
-    + getNumeroMissoesConcluidas(habitante: Habitante): int
     + getNumeroDescobertasRegistadas(habitante: Habitante): int
     + getNumeroMissoesConcluidas(colonia: Colonia): int
     + getNumeroMissoesSupervisionadas(gestor: GestorColonia): int

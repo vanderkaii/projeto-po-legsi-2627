@@ -137,13 +137,8 @@ public class Sistema implements Serializable
 
   // ------------------------------------------------------------ Estatísticas
 
-  /** Missões em que o habitante participa ou participou, em qualquer estado. */
+  /** Missões concluídas em que o habitante participou. As planeadas e em curso ainda não contam. */
   public int getNumeroMissoesRealizadas(Habitante habitante)
-  {
-    return getMissoesDoHabitante(habitante).size();
-  }
-
-  public int getNumeroMissoesConcluidas(Habitante habitante)
   {
     return getMissoesPorEstado(getMissoesDoHabitante(habitante), Missao.EstadoMissao.Concluida).size();
   }

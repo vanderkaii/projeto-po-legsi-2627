@@ -70,7 +70,6 @@ public class MenuHabitante extends MenuBase
     consola.escrever("Colónia: "
         + (habitante.getColonia() == null ? "sem colónia" : habitante.getColonia().getNome()));
     consola.escrever("Missões realizadas: " + sistema.getNumeroMissoesRealizadas(habitante));
-    consola.escrever("Missões concluídas: " + sistema.getNumeroMissoesConcluidas(habitante));
     consola.escrever("Descobertas registadas: " + sistema.getNumeroDescobertasRegistadas(habitante));
   }
 
